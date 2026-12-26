@@ -1,3 +1,0 @@
-  -disk <file>     the disk image to run (default disk-sys-100-0.img), on the storage
-  -memory <words>  main memory in 32-bit words (default 1048576 ; a multiple of 16384)
-  -trace <n>       trace the first n microinstructions

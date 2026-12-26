@@ -3,8 +3,8 @@
 #
 #       Name :      cadrlib.py
 #       Purpose :   Shared code for the CADR scripts : disk images, labels, MCR files,
-#                   microcode symbol files. Written from documents/disk-format.md and
-#                   documents/microcode.md.
+#                   microcode symbol files. Written from documents/development/disk-format.md and
+#                   documents/development/microcode.md.
 #       Date :      21st December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #

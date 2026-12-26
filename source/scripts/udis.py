@@ -4,8 +4,8 @@
 #
 #       Name :      udis.py
 #       Purpose :   Disassemble CADR microcode (an MCR file or a disk image's microcode band)
-#                   in a form close to the CONSLP source. From documents/microcode.md and
-#                   documents/cadr.md ; names as the assembler's (sys/sys/cadsym.lisp).
+#                   in a form close to the CONSLP source. From documents/development/microcode.md and
+#                   documents/development/processor.md ; names as the assembler's (sys/sys/cadsym.lisp).
 #       Date :      21st December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #

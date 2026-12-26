@@ -1,0 +1,6 @@
+  -memory <words>     main memory (default 1048576 ; a multiple of 16384)
+  -speed <n>          run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>         run for n frames, then close
+  -trace <n>          log the first n microinstructions
+  -screenshot <file>  save the display (PPM) when it closes
+  -dump <file>        save main memory when it closes

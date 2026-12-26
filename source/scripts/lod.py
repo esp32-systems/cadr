@@ -4,7 +4,7 @@
 #
 #       Name :      lod.py
 #       Purpose :   Show a CADR load band's system communication area (virtual 400-437),
-#                   from documents/disk-format.md ; names from sys/cold/qcom.lisp.
+#                   from documents/development/disk-format.md ; names from sys/cold/qcom.lisp.
 #       Date :      21st December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
