@@ -1,0 +1,78 @@
+# References
+
+Everything here is kept outside the tree, in `/aux/claude/cadr-sources/`.
+Outside material is reference only: read, and used to check results, never
+copied into the project (see plan.md, Rules). Downloaded 2026-12-21.
+
+## Hardware documents (`pdf/`, from Bitsavers, `https://www.bitsavers.org/pdf/mit/cadr/`)
+
+| File | What |
+| --- | --- |
+| `AIM-528_CADR.pdf` | Knight, Moon, Holloway, Steele, *CADR*, AI Memo 528 (May 1979). 121 pages, scan only (OCR in `ocr/`). The processor, the microinstruction formats, the memory map, the bus interface, the Spy, the disk controller, the CONSLP assembler. **The main specification.** A keyed-in HTML version is `unlambda/memo528.html` (text: `unlambda/memo528.txt`); its figures are missing and a few bit numbers were lost, but it is easier to search. |
+| `CADR_schematic.pdf`, `CADR4_wirelistPt1/2_Feb80.pdf` | The processor schematics and wire lists (scans). For questions the memo leaves open. |
+| `BUSINT_schematic.pdf`, `BUSINT_wireList.pdf` | The bus interface (scans). |
+| `LM-2/01_block.pdf` … `06_chaos.pdf` | Symbolics LM-2 (the CADR as sold) prints: block diagram, bus interface, I/O board, disk, TV, Chaosnet (scans). |
+| `LM-2/symbolics_cadr_docs.pdf` | Symbolics' 300-page CADR documentation set (scan; OCR in `ocr/`). |
+| `Knight-Lisp_Machine_Internal_Storage_Formats-1979.pdf` | Data types, Q format, storage layout (text layer). |
+| `Knight-LISP_Machine_Macro_Instruction_Set-1979.pdf` | The 16-bit macroinstruction set (text layer). |
+| `ldbg.pdf`, `praid.pdf` | The microcode debugger (LDBG) and PRAID diagnostics (scans). |
+| `Greenblatt-The_LISP_Machine-1975.pdf`, `cons/` | Background: the CONS machine and the 1974–75 design papers. |
+| `chinual_4thEd_Jul81.pdf`, `LISPM_WindowSystem_Aug83.pdf` | The *Lisp Machine Manual* (4th edition) and the window system manual (scans). The 6th edition (June 1984, which pairs with System 100) is on Bitsavers in parts, not downloaded. |
+| `keyboard/` | The keyboard's 8748 firmware dump and photographs of the keyboard and its interface. |
+
+`bits/CADR_bootProms.tar.gz` (Bitsavers `bits/MIT/cadr/`) holds dumps of the six
+512 × 8 boot PROMs (unpacked: `extract/bootproms/cadr_1.bin` … `cadr_6.bin`).
+
+## Software
+
+### LM-3 project: System 100 (`lm3/system-100-0-release/`)
+
+From `https://tumbleweed.nu/system-100-0-release/` (the site needs TLS 1.2:
+`curl --tls-max 1.2`). System 100 is the restored System 99.32 from MIT's
+last CADR backup tape (TID/671), with typos fixed; microcode version 323.
+**Licence: GNU Affero GPL v3** (README, "License Change"), so the disk image
+and sources may be redistributed.
+
+| File | What |
+| --- | --- |
+| `disk-sys-100-0.img.gz` | The disk image (unpacked: `extract/disk-sys100/disk-sys-100-0.img`, 269,562,880 bytes): a Trident T-300 (815 cylinders, 19 heads, 17 blocks per track). Label "MIT-LISPM-1, System 100 Distribution Tape": MCR1 (UCADR 323), PAGE (65,536 blocks), LOD1 (cold load), LOD2 (System 100.0, current), FILE. **The primary target.** |
+| `sys-100-0.tar.gz` | The complete system sources (unpacked: `extract/sys-100/sys/`). Includes the microcode (`ucadr/uc-*.lisp`), the PROM source (`ucadr/promh.text`), the assembled microcode and PROM with symbol tables (`ubin/ucadr.mcr`, `promh.mcr`, `*.sym`), and the documentation in `doc/` (below). |
+| `LOD1-cold-3-23-23.gz`, `LOD2-Exp-100-0.gz` | The two load bands as separate files. |
+| `usim-2023-03-24.tar.gz`, `usim-100-0.ini`, `README.usim-*` | The LM-3 usim emulator (BSD licence, Brad Parker and others). **Reference only.** |
+
+Documents in `extract/sys-100/sys/doc/` used for the specification:
+`unaddr.text` (Unibus and Xbus address map), `iob.text` (the I/O board:
+keyboard, mouse, clocks, Chaosnet), `disk.text` (the disk controller),
+`mcrdoc.text` (the MCR file format), `tvdoc.text` (TV software, CONS era),
+`kbds.text`, `mouse.text`, `nboot.text`, `paging.text`, `cadr.text`.
+The screen size, 768 × 963, is in `window/shwarm.lisp`; the TV control
+registers are at Xbus 17377760 (`ucadr/uc-cadr.lisp`).
+
+### Brad Parker's 2004–2006 release (`unlambda/`)
+
+From `http://www.unlambda.com/cadr/` and `http://www.unlambda.com/mit/`.
+
+| File | What |
+| --- | --- |
+| `disk.img.tar.gz` | A disk image (unpacked: `extract/disk-sys78/disk.img`, 85,808,128 bytes): T-300 geometry, MCR1 (microcode 841), PAGE, LOD1 (System 78.48). **The secondary target**: an older, original MIT system. |
+| `mit/LICENSE` | MIT's licence for the CADR software (3-clause BSD, "Copyright (c) 1980, Massachusetts Institute of Technology"), as cleared by MIT's patent office for this release. |
+| `caddr.tar.z` | The `caddr` tools. |
+| `usim.tar.gz`, `chaos-cadr.tar.gz` | usim 0.9 and the chaosd file server (BSD licence). **Reference only.** |
+| `cadr_orig_verilog.tar.gz` | A Verilog model generated from the schematics. **Reference only.** |
+| `memo528.html` | AI Memo 528 keyed in as HTML (see above). |
+
+## Redistribution
+
+- MIT CADR software (System 78 and the microcode): 3-clause BSD (`unlambda/mit/LICENSE`).
+- System 100 and its disk image: AGPL v3. The disk image may be copied into the
+  runtime storage and, if wanted, into the repository; the AGPL applies to it,
+  not to the emulator, which only runs it as data.
+- usim, chaosd, the Verilog model: BSD, but **not copied** (project rule).
+- The scanned documents: kept outside the tree.
+
+## OCR (`ocr/`)
+
+Text from the scanned PDFs, made with `tools/ocr_pdf.sh` (tesseract, one
+`==== page N ====` line per PDF page): `AIM-528_CADR.txt`,
+`symbolics_cadr_docs.txt`, `ldbg.txt`, `praid.txt`, the LM-2 board prints,
+`CONS_Nov1974.txt`.
