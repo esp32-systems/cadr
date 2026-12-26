@@ -150,7 +150,7 @@ static inline uint32_t _MSource(uint64_t ir) {
         case 011: return cadr.faultBits | ((uint32_t)(cadr.l1map[(cadr.md >> 13) & 0x7FF] & 0x1F) << 24) | _MapEntry(cadr.md);
         case 012: return cadr.md;
         case 013:
-            return (cadr.lc & 0x3FFFFFF) | cadr.interruptControl |
+            return (cadr.lc & ((cadr.interruptControl & (1u << 29)) ? 0x3FFFFFF : 0x3FFFFFE)) | cadr.interruptControl |
                    ((cadr.needFetch || (cadr.lc & ((cadr.interruptControl & (1u << 29)) ? 3 : 2)) == 0) ? (1u << 31) : 0);
         case 014: v = (cadr.spcPointer << 24) | (cadr.spc[cadr.spcPointer] & 0x7FFFF);
                   cadr.spcPointer = (cadr.spcPointer - 1) & 0x1F;return v;
@@ -315,7 +315,7 @@ static inline uint32_t _ByteInstruction(uint64_t ir,uint32_t m,uint32_t a) {
  */
 static inline void _Push(uint32_t address) {
     cadr.spcPointer = (cadr.spcPointer + 1) & 0x1F;
-    cadr.spc[cadr.spcPointer] = address & 0x7FFFF;
+    cadr.spc[cadr.spcPointer] = address & 0x3FFF;
 }
 
 /**
@@ -352,13 +352,15 @@ static bool KEEPINRAM(_AdvanceStream)(void) {
  *
  * @param[in]  r,p,n       The transfer type and the N bit
  * @param[in]  target      The new PC
- * @param[in]  callReturn  The address a CALL pushes when N is 0
+ * @param[in]  nReturn     The address a CALL pushes when N is 1 : the instruction that is
+ *                         skipped, or a DISPATCH's own (PUSH-OWN-ADDRESS). When N is 0 it is
+ *                         always the one after the next.
  */
-static inline void _Transfer(uint32_t r,uint32_t p,uint32_t n,uint32_t target,uint32_t callReturn) {
+static inline void _Transfer(uint32_t r,uint32_t p,uint32_t n,uint32_t target,uint32_t nReturn) {
     if (r) {                                                                        // RETURN
         if (_Pop() && !_AdvanceStream()) cadr.pc |= 2;                              // End of a macroinstruction
     } else {
-        if (p) _Push(n ? cadr.irAddress : callReturn);                              // CALL
+        if (p) _Push(n ? nReturn : cadr.irAddress + 1);                              // CALL
         cadr.pc = target;
     }
     if (n) cadr.irNop = true;
@@ -406,14 +408,13 @@ void KEEPINRAM(UCPUStep)(void) {
     cadr.pc = (cadr.pc + 1) & 0x3FFF;cadr.irNop = false;
     cadr.cycles++;
     if (nop) return;
-    uint32_t saveIrAddress = cadr.irAddress;                                        // (_Transfer uses the fetched address)
     if (F(11,10) == 3) {                                                            // LC modifies the rotate field
         uint32_t lc = cadr.lc;
         if (cadr.interruptControl & (1u << 29)) {
-            ir ^= (uint64_t)(((lc >> 1) ^ lc) & 1) << 4;
-            ir ^= (uint64_t)(lc & 1) << 3;
+            ir ^= (uint64_t)(~((lc >> 1) ^ lc) & 1) << 4;
+            ir ^= (uint64_t)(~lc & 1) << 3;
         } else {
-            ir ^= (uint64_t)((lc >> 1) & 1) << 4;
+            ir ^= (uint64_t)(~(lc >> 1) & 1) << 4;
         }
     }
     if (F(11,10) == 1) {                                                            // HALT-CONS
@@ -444,7 +445,7 @@ void KEEPINRAM(UCPUStep)(void) {
                 if (r && p) {                                                       // Write control memory
                     cadr.imem[F(25,12)] = ((uint64_t)(a & 0xFFFF) << 32) | m;
                 } else {
-                    _Transfer(r,p,BIT(7),F(25,12),saveIrAddress + 1);
+                    _Transfer(r,p,BIT(7),F(25,12),cadr.irAddress);
                     if (r) popj = false;                                            // (The same RETURN)
                 }
             }
@@ -456,7 +457,7 @@ void KEEPINRAM(UCPUStep)(void) {
             uint32_t index = _Rotate(m,F(4,0)) & ((1u << F(7,5)) - 1);
             if (F(9,8)) {                                                           // The low bit from the map
                 uint32_t entry = _MapEntry(cadr.md);
-                uint32_t bit = ((BIT(8) && (entry & (1u << 14))) || (BIT(9) && (entry & (1u << 15)))) ? 1 : 0;
+                uint32_t bit = ((BIT(8) && (entry & (1u << 18))) || (BIT(9) && (entry & (1u << 19)))) ? 1 : 0;
                 index = (index & ~1u) | bit;
             }
             index = (F(22,12) | index) & (UC_DMEM_SIZE - 1);
@@ -467,9 +468,9 @@ void KEEPINRAM(UCPUStep)(void) {
             if (BIT(24)) _AdvanceStream();
             uint32_t d = cadr.dmem[index];
             uint32_t r = (d >> 16) & 1,p = (d >> 15) & 1,n = (d >> 14) & 1;
-            if (r && p) break;                                                      // Fall through
+            if (r && p) { cadr.irNop = (n != 0);break; }                                                      // Fall through
             if (!r) popj = false;                                                   // JUMP and CALL overrule POPJ
-            _Transfer(r,p,n,d & 0x3FFF,BIT(25) ? address : saveIrAddress + 1);
+            _Transfer(r,p,n,d & 0x3FFF,BIT(25) ? address : cadr.irAddress);
             if (r) popj = false;
             break;
         }

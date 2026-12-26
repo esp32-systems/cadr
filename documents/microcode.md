@@ -61,11 +61,11 @@ R and P both set: write control memory (`cadr.md`, Control).
 
 | Bits | Field |
 | --- | --- |
-| 25 | With a CALL and N = 0, push this instruction's own address |
+| 25 | With a CALL and N = 1, push this instruction's own address |
 | 24 | Advance the instruction stream |
 | 23 | unused |
 | 22–12 | Dispatch memory address |
-| 9–8 | Take the low address bit from the level 2 map at MD (bit 8: map bit 14; bit 9: map bit 15) |
+| 9–8 | Take the low address bit from the level 2 map at MD (bit 8: map bit 18; bit 9: map bit 19) |
 | 7–5 | Byte length (not minus 1), 0–7 |
 | 4–0 | Rotate count (left) |
 

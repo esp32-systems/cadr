@@ -21,6 +21,7 @@
 #include "ucpu_module.h"
 
 void COMPrint(char *format,...) {                                                   // The library's, for the test
+    if (strncmp(format,"HALT",4) == 0) return;                                        // (Each test ends with one.)
     va_list a;va_start(a,format);vprintf(format,a);va_end(a);printf("\n");
 }
 
@@ -226,6 +227,121 @@ static void TestFunctional(void) {
 
 // *******************************************************************************************
 //
+//      Where the memo contradicts itself, or is wrong : the schematics (cadr.v, made from them),
+//      the assembler's names (cadsym.lisp) and what UCADR needs settle it. See hardware.md.
+//
+// *******************************************************************************************
+
+static uint32_t _DispatchOnce(uint64_t dispatch,uint32_t entry) {                   // One dispatch, and what it pushed
+    uint64_t code[] = { dispatch,HALT,0,0, HALT,0 };
+    Program(01000,code,6);
+    for (int i = 0;i < 4;i++) cadr.dmem[0100+i] = entry;
+    Run(01000);
+    return cadr.spc[cadr.spcPointer];
+}
+
+static void TestPushOwn(void) {
+    const uint32_t call = 01004 | (1 << 15),n = 1 << 14;
+    const uint64_t own = 1ull << 25;
+    Check("CALL pushes PC+2",_DispatchOnce(Dispatch(0100,0,0,0),call),01002);
+    Check("CALL with N pushes PC+1",_DispatchOnce(Dispatch(0100,0,0,0),call | n),01001);
+    Check("PUSH-OWN-ADDRESS with N pushes PC",_DispatchOnce(Dispatch(0100,0,0,0) | own,call | n),01000);
+    Check("PUSH-OWN-ADDRESS without N does nothing",_DispatchOnce(Dispatch(0100,0,0,0) | own,call),01002);
+}
+
+static void TestRetry(void) {                                                       // As the transporter : fix it, and dispatch again
+    uint64_t code[] = {
+        Dispatch(0100,1,0,1) | (1ull << 25),                                        // 1000 on bit 0 of M1
+        SETM_TO(5,2),                                                               // 1001 where it would go if it weren't done again
+        SETM_TO(3,2),                                                               // 1002 where it goes the second time
+        HALT,
+        Alu(M_DEST(0,1),0,0,0,0,1,0) | (1ull << 42),                                // 1004 M1 <- 0, and return
+        SETM_TO(4,2),0,0 };
+    Program(01000,code,8);SetM(1,1);SetM(2,077);
+    cadr.dmem[0100] = 01002 | (1 << 14);cadr.dmem[0101] = 01004 | (1 << 15) | (1 << 14);
+    Run(01000);
+    Check("The trap routine ran",cadr.mmem[4],077);
+    Check("The dispatch was done again",cadr.mmem[3],077);
+    Check("and nothing after it",cadr.mmem[5],0);
+    Check("SPC balanced after it",cadr.spcPointer,0);
+}
+
+static void TestFallThrough(void) {
+    uint64_t code[] = { Dispatch(0100,0,0,0),SETM_TO(3,1),SETM_TO(4,1),HALT,0,0 };
+    for (uint32_t n = 0;n < 2;n++) {
+        Program(01000,code,6);SetM(1,077);
+        cadr.dmem[0100] = (1 << 16) | (1 << 15) | (n << 14);
+        Run(01000);
+        Check(n ? "Fall through with N skips one" : "Fall through",cadr.mmem[3],n ? 0 : 077);
+        Check("and goes on",cadr.mmem[4],077);
+    }
+}
+
+static void TestMapDispatch(void) {
+    static const struct { uint32_t select,bit; } t[] = { { 1,18 },{ 2,19 },{ 3,18 },{ 3,19 } };
+    for (int i = 0;i < 4;i++) for (int set = 0;set < 2;set++) {
+        uint64_t code[] = { Alu(M_DEST(030,0),3,0,1,0,1,0),Dispatch(0100,0,0,0) | (t[i].select << 8),HALT,0, HALT,0 };
+        Program(01000,code,6);SetM(1,0x2300);
+        cadr.l1map[1] = 5;cadr.l2map[(5 << 5) | 3] = set ? (1u << t[i].bit) : ~(3u << 18) & 0xFFFFFF;
+        cadr.dmem[0100] = 01002 | (1 << 14);cadr.dmem[0101] = 01004 | (1 << 14);
+        Run(01000);
+        char what[40];sprintf(what,"Dispatch on map bit %u, %d",t[i].bit,set);
+        Check(what,cadr.opc[(cadr.opcNext + 7) & 7],set ? 01004 : 01002);
+    }
+}
+
+static void TestStream(void) {                                                      // The LC chooses the halfword or byte
+    const uint64_t misc3 = 3ull << 10;
+    static const uint32_t word = 0x44332211;
+    static const uint8_t order[] = { 0,3,2,1 };                                     // (Bytes, as the gates have it. UCADR has no use for them.)
+    for (uint32_t byteMode = 0;byteMode < 2;byteMode++) for (uint32_t unit = 0;unit < (byteMode ? 4 : 2);unit++) {
+        const uint32_t bits = byteMode ? 8 : 16;
+        uint64_t code[] = { Alu(M_DEST(2,0),3,0,2,0,1,0),Alu(M_DEST(1,0),3,0,1,0,1,0),
+                            Byte(M_DEST(0,3),0,1,bits,0,4,030) | misc3,Alu(M_DEST(0,5),3,0,FSRC(013),0,1,0),HALT,0 };
+        const uint32_t next = 0x100 + (unit + 1) * bits / 8;                        // (It has the address of the next one.)
+        Program(01000,code,6);SetM(1,next);SetM(2,byteMode << 29);SetM(4,word);Run(01000);
+        char what[40];sprintf(what,"%s %u of the word",byteMode ? "Byte" : "Halfword",unit);
+        Check(what,cadr.mmem[3],(word >> ((byteMode ? order[unit] : unit) * bits)) & ((1u << bits) - 1));
+    }
+    uint64_t odd[] = { Alu(M_DEST(2,0),0,0,0,0,1,0),Alu(M_DEST(1,0),3,0,1,0,1,0),Alu(M_DEST(0,5),3,0,FSRC(013),0,1,0),HALT,0 };
+    Program(01000,odd,5);SetM(1,0x103);Run(01000);
+    Check("LC bit 0 reads as 0 in halfword mode",cadr.mmem[5] & 0x3FFFFFF,0x102);
+}
+
+static void TestMainLoop(void) {                                                    // As QMLP : a return to it fetches, or skips two
+    uint64_t code[] = {
+        Alu(M_DEST(2,0),0,0,0,0,1,0),Alu(M_DEST(1,0),3,0,1,0,1,0),                  // 1000 halfword mode ; LC <- M1
+        Alu(M_DEST(015,0),3,0,2,0,1,0),Jump(0,1,0,1,0,ALWAYS,0,0),                  // 1002 push the main loop ; return to it
+        Alu(M_DEST(0,6),3,0,FSRC(012),0,1,0),SETM_TO(7,1),                          // 1004 only after a fetch
+        Byte(M_DEST(0,10),0,1,16,0,6,030) | (3ull << 10),                             // 1006 the halfword
+        Alu(M_DEST(0,11),3,0,11,0,1,0),
+        Jump(01014,0,0,1,0,3,12,13),                                                // 1010 the second time, stop
+        SETM_TO(12,13),SETM_TO(8,10),
+        Jump(01002,0,0,1,0,ALWAYS,0,0),                                             // 1013
+        HALT,0 };
+    Program(01000,code,14);SetM(1,0x40);SetM(2,01004 | (1 << 14));SetM(13,1);
+    cadr.l1map[0] = 0;cadr.l2map[0] = 3u << 22;BUSMemory()[0x10] = 0xBBBBAAAA;
+    Run(01000);
+    Check("The first halfword",cadr.mmem[8],0xAAAA);
+    Check("The second, without a fetch",cadr.mmem[10],0xBBBB);
+    Check("The LC after two",cadr.lc,0x44);
+}
+
+static void TestFaults(void) {
+    uint64_t code[] = { Alu(M_DEST(020,0),3,0,1,0,1,0),Alu(M_DEST(032,0),3,0,2,0,1,0),   // VMA <- M1 ; MD <- M2, start write
+                        Jump(01004,0,0,1,0,4,0,0),HALT,Alu(M_DEST(0,3),3,0,FSRC(011),0,1,0),HALT,0 };
+    for (uint32_t access = 0;access < 4;access++) {
+        Program(01000,code,7);SetM(1,0x55);SetM(2,0x1234);
+        cadr.l1map[0] = 0;cadr.l2map[0] = access << 22;BUSMemory()[0x55] = 0;
+        Run(01000);
+        char what[40];sprintf(what,"Write with permissions %u",access);
+        Check(what,BUSMemory()[0x55],access == 3 ? 0x1234 : 0);
+        Check("Its fault bits",cadr.mmem[3] >> 30,access == 3 ? 0 : access == 2 ? 2 : 1);
+    }
+}
+
+// *******************************************************************************************
+//
 //                          The microcode's multiply and divide (uc-arith.lisp)
 //
 // *******************************************************************************************
@@ -337,6 +453,7 @@ static void Speed(void) {
 int main(int argc,char *argv[]) {
     if (!UCPUInitialise() || !BUSInitialise(1024*1024)) { printf("No memory\n");return 1; }
     TestAlu();TestByte();TestJump();TestCall();TestDispatch();TestFunctional();
+    TestPushOwn();TestRetry();TestFallThrough();TestMapDispatch();TestStream();TestMainLoop();TestFaults();
     if (argc > 1) TestArithmetic(argv[1]);
     if (argc > 2) TestProm(argv[2]);
     Speed();

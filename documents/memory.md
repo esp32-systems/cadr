@@ -18,7 +18,7 @@ but ignored). Pages are 256 words; 32 pages make a block of 8192 words.
 | --- | --- |
 | 23 | Access permission (1 = may access) |
 | 22 | Write permission |
-| 21–14 | Software bits (15 and 14 can be dispatched on: `cadr.md`) |
+| 21–14 | Software bits (19 and 18 can be dispatched on: `cadr.md`) |
 | 13–0 | Physical page number |
 
 Physical address = (physical page << 8) | VMA<7–0>: 22 bits of word address.

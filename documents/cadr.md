@@ -56,8 +56,9 @@ chosen by what the executed instruction did.
 - **CALL** pushes the return address: the address of the instruction after
   the one executed next (PC+2 in straight-line code) when N is 0, or the
   address of the instruction that is skipped (PC+1) when N is 1. A
-  DISPATCH with IR<25> set and N 0 pushes its own address, so the dispatch
-  is redone on return. The software bits pushed are 0.
+  DISPATCH with IR<25> set and N **1** pushes its own address, so the dispatch
+  is redone on return. (The memo says N 0 in one place and N 1 in another. The
+  schematic has N 1, and so do all 183 of UCADR's.) The software bits pushed are 0.
 - **RETURN** pops the SPC stack into the PC (low 14 bits). It has a
   pass-around: an instruction may return to an address pushed by the
   instruction before it.
@@ -219,8 +220,10 @@ The same rotator serves JUMP (bit test: rotate, test bit 0) and DISPATCH
   and the emulator's run of `MPY`/`DIV` agrees with C on 4,000 random pairs.
 - **DISPATCH**: rotate the M source, keep the low IR<7–5> bits, OR with
   IR<22–12>; read the dispatch memory there for new PC, R, P, N. P=1 R=1
-  means fall through. IR<9–8> non-zero: the low address bit comes from the
-  level 2 map at MD (bit 14 if IR<8>, bit 15 if IR<9>, ORed). Misc function
+  means fall through ; its N bit still skips the next instruction (40 of UCADR's
+  entries do). IR<9–8> non-zero: the low address bit comes from the
+  level 2 map at MD (bit 18 if IR<8>, bit 19 if IR<9>, ORed). The memo says 14 and 15 ;
+  the schematic, `cadsym.lisp` (DISPATCH-ON-MAP-18, -19) and the transporter say 18 and 19. Misc function
   2 instead writes the dispatch memory from the A source (low 17 bits plus
   parity bit 17). IR<24>: advance the instruction stream.
 - **Misc function** (IR<11–10>): 2 write dispatch memory (DISPATCH only),
@@ -240,8 +243,10 @@ control bit 29).
 - DISPATCH with IR<24> set advances the stream the same way, without
   altering the return address; the microcode tests need-fetch (LC source
   bit 31) itself.
-- Misc function 3: in halfword mode IR<4> ^= LC<1>; in byte mode
-  IR<4> ^= LC<1> XOR LC<0> and IR<3> ^= LC<0>. So the instruction can be
+- Misc function 3: in halfword mode IR<4> ^= NOT LC<1>; in byte mode
+  IR<4> ^= NOT (LC<1> XOR LC<0>) and IR<3> ^= NOT LC<0>. The memo's formulas have no NOT,
+  but its description of the effect needs them, and the schematic has them. In byte mode the
+  gates give the bytes in the order 0, 3, 2, 1, which looks odd ; nothing here uses it. So the instruction can be
   coded for the low unit of the word.
 
 ## Memory cycles
