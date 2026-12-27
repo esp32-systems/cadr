@@ -10,12 +10,13 @@
 # *******************************************************************************************
 #
 #       On each push to main, unless only documents changed : the results are at the bottom of the run's page.
-#       There is no release yet : it isn't finished.
+#       A tag such as v1.0 also makes a release of them. documents/development/github.md
 #
 name: build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths-ignore: ["documents/development/**","documents/components/**"]
   workflow_dispatch:
 permissions:
@@ -84,6 +85,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: cadr-windows, path: build/windows, if-no-files-found: error }
 
+  windows-test:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: cadr-windows, path: cadr }
+      - name: It starts, and says what it needs, as there is no microcode here
+        shell: bash
+        run: |
+          cd cadr && ./cadr.exe --help
+          mkdir card && (./cadr.exe -storage card -headless -speed 0 -frames 20 || true) | tee said.txt
+          grep "promh.mcr isn't there" said.txt
+
   board:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -103,3 +118,21 @@ jobs:
           cp source/cadr/build/board/p4/firmware.factory.bin out/cadr-board.bin
       - uses: actions/upload-artifact@v7
         with: { name: cadr-board, path: out, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, windows-test, board]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mv cadr-windows cadr && zip -qr cadr-windows.zip cadr
+          (cd cadr-board && zip -qr ../cadr-board.zip *)
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "It needs the CADR's microcode and a disk, which roms.md says how to get. The board : esptool write-flash 0 cadr-board.bin, as install.md says" \
+            cadr-linux/cadr-linux.tar.gz cadr-windows.zip cadr-board.zip cadr-board/cadr-board.bin
