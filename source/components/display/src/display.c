@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      display.c
-//      Purpose :   The HDMI display : MIPI DSI to the LT8912B bridge, 1280 x 720 or 1024 x 1024, 60Hz.
+//      Purpose :   The HDMI display : MIPI DSI to the LT8912B bridge, 1280 x 720 or 1024 x 1024.
 //      Date :      11th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //

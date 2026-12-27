@@ -1,7 +1,12 @@
 # Changes
 
-## Not released yet
+## Version 1.0, 27th December 2026
 
+The first release.
+
+- **It has been tried on the board**, and Lisp runs there at a real CADR's speed. The display is 1024 x 1024 at 50Hz, as 60Hz flickered.
+- What is written to the disk goes on the card many blocks at a time, so Lisp starts in 26 seconds there, not 57.
+- `getroms.py` is in the downloads.
 - 27th December 2026 : **Lisp can load and save files.** The Chaosnet is there, with one other machine on it, called OZ. That keeps files in `/cadr/files` on the storage, and tells Lisp the date and time, so it doesn't ask. `-date` gives it another.
 - 27th December 2026 : **it starts Lisp.** System 100 starts from its disk, and can be typed at. It has the disk, the display, the keyboard, the mouse and the clocks.
 - The display is 1024 x 1024, with all of the CADR's 768 x 963 in the middle, dot for dot.
@@ -13,7 +18,7 @@
 - `control.py` can type, point, click, start with another disk, and save the screen.
 - The instruction after a return to the main loop sees VMA, MD and the LC as they were. The System Menu stopped the machine before.
 - `-disk`, `-turbo`, `-type` and `-panel`. Main memory is 2M words if `-memory` isn't given, and was 1M.
-- 26th December 2026 : **the processor is about nine times quicker on the PC**, in its test's loop : 684 million microinstructions a second, from 75. It should be five or more times quicker on the board, where it hasn't been tried. Each microinstruction is decoded once, when it is written.
+- 26th December 2026 : **the processor is about nine times quicker on the PC**, in its test's loop : 684 million microinstructions a second, from 75.  Each microinstruction is decoded once, when it is written.
 - DISPATCH pushes its own address when N is set, and not when it isn't. When it falls through with N, the next instruction is skipped. It tests map bits 18 and 19, not 14 and 15.
 - The right half of the word is taken from the macroinstruction stream.
 - `-speed`, `-frames`, `-screenshot` and `-dump`. `-memory` refuses a size that can't be. It runs at a real CADR's speed.

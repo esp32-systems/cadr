@@ -63,7 +63,7 @@ jobs:
           build/test/comparetest 100 1
       - name: Put it together
         run: |
-          mkdir -p out && cp build/cadr LICENSE NOTICE documents/*.md out/
+          mkdir -p out && cp build/cadr LICENSE NOTICE documents/*.md source/scripts/getroms.py out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
           patchelf --set-rpath '$ORIGIN' out/cadr
           out/cadr --help
@@ -81,7 +81,7 @@ jobs:
       - name: Build
         run: |
           make -C source/cadr windows
-          cp LICENSE NOTICE documents/*.md build/windows/
+          cp LICENSE NOTICE documents/*.md source/scripts/getroms.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: cadr-windows, path: build/windows, if-no-files-found: error }
 
@@ -114,7 +114,7 @@ jobs:
         run: |
           pip install -q platformio==6.2.0
           make -C source/cadr compile
-          mkdir -p out && cp LICENSE NOTICE documents/*.md out/
+          mkdir -p out && cp LICENSE NOTICE documents/*.md source/scripts/getroms.py out/
           cp source/cadr/build/board/p4/firmware.factory.bin out/cadr-board.bin
       - uses: actions/upload-artifact@v7
         with: { name: cadr-board, path: out, if-no-files-found: error }
@@ -134,5 +134,5 @@ jobs:
           mv cadr-windows cadr && zip -qr cadr-windows.zip cadr
           (cd cadr-board && zip -qr ../cadr-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "It needs the CADR's microcode and a disk, which roms.md says how to get. The board : esptool write-flash 0 cadr-board.bin, as install.md says" \
+            --notes "It needs the CADR's microcode and a disk, which aren't in it : getroms.py fetches them, as install.md says. The board : esptool write-flash 0 cadr-board.bin, as install.md says" \
             cadr-linux/cadr-linux.tar.gz cadr-windows.zip cadr-board.zip cadr-board/cadr-board.bin

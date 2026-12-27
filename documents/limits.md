@@ -4,7 +4,8 @@
 - Files have no versions, author or other properties of their own, and `copy-file` can't keep a file's date. The whole name, with the directories, can be about 110 characters.
 - `copy-file` takes a file to be binary by its type : `qfasl`, `mcr`, `bin` or `img`.
 - On the board the date comes from the network, and the time is Britain's. There is nothing in the menu to change that.
-- **None of this has been tried on the board.** `todo.md` says what to look at.
+- On the board the display is 1024 x 1024 at 50Hz, and some can't show that. Lisp itself goes at 60 frames a second.
+- On the board Lisp takes about 26 seconds to start, as it copies 20MB of itself on the card.
 - The serial port, the second disk controller and the Spy aren't there. Something that isn't there reads as 0.
 - System 78, the older one, hasn't been tried. Its microcode is different, so the pointer won't follow the PC's exactly.
 

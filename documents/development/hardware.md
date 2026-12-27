@@ -61,14 +61,13 @@ leftmost; one bits white on black unless the control register's bit 2
 
 - **PC**: an SDL3 window of 1024 × 1024, as the board, with the screen in the
   middle at 1:1. Only what changed is drawn.
-- **Board**: a 1024 × 1024 HDMI mode (the owner, 2026-12-27), seen working on
-  the board and the owner's monitor with a test picture, so the whole screen is
-  shown at 1:1. It is written, but the CADR's own picture hasn't been seen on
-  the board. The timing: 80 MHz pixel clock, 1248 × 1068 in all
-  (60.02 Hz); across, front 32, sync 96, back 96; down, front 1,
-  sync 3, back 40; horizontal polarity 1, vertical 0; 24 bits, two lanes at
-  1500 Mbit/s. It reads 189 MB/s from the PSRAM, against 166 for
-  1280 × 720. It replaces panning, decided on 2026-12-21 (choice 2 below).
+- **Board**: a 1024 × 1024 HDMI mode at 50Hz, seen steady on the owner's
+  monitor (2026-12-27), so the whole screen is shown at 1:1. The timing:
+  80 MHz pixel clock, 1504 × 1064 in all (49.99 Hz); across, front 128,
+  sync 128, back 224; down, front 3, sync 3, back 34; horizontal polarity 1,
+  vertical 0; 24 bits, two lanes at 1500 Mbit/s. It reads 157 MB/s from the
+  PSRAM. At 60 Hz (1248 × 1068, 189 MB/s) the picture flickered, though the
+  driver logged no underrun. It replaces panning, decided on 2026-12-21 (choice 2 below).
   The choices then were:
   1. **A 1280 × 1024 HDMI mode** (SXGA, 108 MHz pixel clock): the screen at
      1:1, centred. Needs a new timing for the DSI and the LT8912B (2 lanes

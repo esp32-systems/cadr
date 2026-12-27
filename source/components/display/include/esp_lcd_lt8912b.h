@@ -301,8 +301,8 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
     }
 
 /**
- * @brief Video timing configuration structure (1024x1024 60Hz) : 80MHz / (1248 x 1068) = 60.02Hz. The owner's monitor
- *        shows it, and is steady (27th December 2026).
+ * @brief Video timing configuration structure (1024x1024 60Hz) : 80MHz / (1248 x 1068) = 60.02Hz. It flickered on
+ *        the owner's monitor (27th December 2026), so the CADR uses 50Hz.
  */
 #define ESP_LCD_LT8912B_VIDEO_TIMING_1024x1024_60Hz() \
     {                               \
