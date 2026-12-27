@@ -177,7 +177,7 @@ static uint64_t Both(int count,uint32_t trail[8]) {                             
         trail[7] = ref.irNop ? 0xFFFF : ref.irAddress;
         REFStep();
     }
-    REFAdvance();                                                                   // (The quick one has done it, if the next can't tell.)
+    if (!ucpu.isLate) REFAdvance();                                                 // (The quick one has done it, if the next can't tell.)
     return done;
 }
 

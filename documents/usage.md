@@ -65,6 +65,7 @@ The emulator has some for itself :
 | | |
 | --- | --- |
 | Print Screen | The menu |
+| Scroll Lock | The debugger |
 | Ctrl-Escape | A cold boot : turn it off and on |
 | Pause | A warm boot : Lisp starts again, but what you defined stays. For when it is stuck |
 | Ctrl-F12 | Turbo |
@@ -79,6 +80,26 @@ Arrow keys move and change, and Return chooses. What you choose is kept in `cadr
 - **Processor** : "Real" is a CADR's 5 million microinstructions a second. "Turbo" gives it all the time that there is, and the clocks stay right.
 - **Speed** : "Flat out" makes the clocks go quicker as well.
 
+## The debugger
+
+It is for the microcode. All its numbers are octal.
+
+| | |
+| --- | --- |
+| Scroll Lock | Stop, and run again |
+| F5, Escape | Run |
+| F7, F8 | One microinstruction, or over a call |
+| F9 | A breakpoint at the top line, or none |
+| F2 | Back to where it is |
+| F1 | A cold boot |
+| 0-7 | The code's address. With Shift, the memory's |
+| Up, Down | The memory, a screenful back or on |
+| F3 | Main memory, or back to what Lisp sees |
+| F4, F6 | After F3, the memory before or after : main, A, PDL, SPC, dispatch, and the two maps |
+| Tab, held | The CADR's screen |
+
+A breakpoint slows the machine down a lot, as it then goes a microinstruction at a time. `control.py peek code` names more of what an instruction does.
+
 ## Options, on the PC
 
 `make -C source/cadr run ARGS="-turbo"`, or `build/cadr -turbo`. `--help` lists them all.
@@ -90,6 +111,7 @@ Arrow keys move and change, and Return chooses. What you choose is kept in `cadr
 | `-turbo` | The processor as fast as there is time for |
 | `-speed <n>` | 1 to 16 times a real CADR's, or 0 for as fast as it can |
 | `-type <text>` | Type this when Lisp has started. `\n` is Return |
+| `-debug` | Start in the debugger |
 | `-panel` | Show the processor's registers, and not the screen |
 | `-frames <n>` | Run so many 60ths of a second, then close |
 | `-trace <n>` | Log the first so many microinstructions |
@@ -100,7 +122,7 @@ Arrow keys move and change, and Return chooses. What you choose is kept in `cadr
 
 ## control.py
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. `-h` lists its commands.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py -r type '(+ 1 2)'

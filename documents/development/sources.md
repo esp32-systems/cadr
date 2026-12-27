@@ -106,4 +106,5 @@ Text from the scanned PDFs, made with `tools/ocr_pdf.sh` (tesseract, one
 | `source/components` : common, display, hid, keyboard, network, roms, sound, storage, usb | `/aux/systems/components`, the shared masters, 26th December 2026 |
 | `source/runtime`, `source/environment`, `testdisplay`, `flash.py`, `boardlog.py` | `commodore-128`, commit 120e6df |
 | `control` and `control.py` | `gametank` 1.0. The machine's commands are new |
+| `source/cadr/input.c`, `menu.c`, `settings.c`, `cadr_run.c`, `cadr_video.c`, and the debugger | `oberon`, 27th December 2026, changed for this |
 | `ucpu`, `cadr`, `source/cadr`, `source/tests/speed`, `getroms.py`, and the disk and microcode scripts | Written for this |

@@ -21,6 +21,7 @@
 //          -screenshot <file>  Save the display (a PPM file) when it closes
 //          -dump <file>        Save main memory when it closes, low byte first
 //          -type <text>        Type this when Lisp has started. \\n is Return
+//          -debug              Start stopped, in the debugger (Scroll Lock)
 //          -panel              Show the processor's registers, and not the CADR's screen
 //
 
@@ -32,6 +33,9 @@
 #include "input.h"
 #include "menu.h"
 #include "panel.h"
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
 #include <string.h>
 #include <stdlib.h>
 
@@ -56,6 +60,9 @@ static bool _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         const char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-panel") == 0) isPanel = true;
+        #ifdef CPU_DEBUGGER
+        if (strcmp(option,"-debug") == 0) DBGStartStopped();
+        #endif
         if (value == NULL) continue;
         if (strcmp(option,"-memory") == 0) memoryWords = strtoul(value,NULL,0);
         if (strcmp(option,"-speed") == 0) speed = atoi(value);
@@ -121,6 +128,22 @@ static bool _LoadMicrocode(void) {
     return true;
 }
 
+#ifdef CPU_DEBUGGER
+static void _Info(int item,const char **name,char *value) {                         // The debugger's, for what isn't the processor
+    int x = 0,y = 0;
+    KEYGetPointer(&x,&y);
+    switch (item) {
+        case 0: *name = "CY";sprintf(value,"%u",(unsigned)MCHGetCyclesInFrame());break;
+        case 1: *name = "FR";sprintf(value,"%u",(unsigned)MCHGetStatistics()->frames);break;
+        case 2: *name = "X";sprintf(value,"%d",x);break;
+        case 3: *name = "Y";sprintf(value,"%d",y);break;
+        case 4: *name = "NO";sprintf(value,"%08o",(unsigned)MCHGetLastDevice());break;  // The last address with nothing there
+    }
+}
+static void _DebuggerReset(void) { INPRestart(); }
+static void _DebuggerIdle(void) { CTLUpdate();DSKUpdate(); }
+#endif
+
 int MAINPROGRAM(void) {
     if (!_Options()) return 1;
     if (!MCHInitialise(memoryWords)) { LOG("Not enough memory");return 1; }         // First, for 256K of internal RAM in one piece
@@ -133,6 +156,11 @@ int MAINPROGRAM(void) {
     NETInitialise();
     if (!_LoadMicrocode()) return 1;
     INPInitialise();
+    #ifdef CPU_DEBUGGER
+    static const DBGMACHINE debugged = { .peek = MCHPeek,.peekLisp = MCHPeekVirtual,.reset = _DebuggerReset,.info = _Info };
+    DBGSetMachine(&debugged);
+    DBGSetIdle(_DebuggerIdle);
+    #endif
     SETLoad();
     for (int i = 0;i < COMArgumentCount();i++) if (strcmp(COMArgument(i),"-turbo") == 0) MCHSetTurbo(true);
     if (diskFile != NULL && !DSKInsert(strcmp(diskFile,"-") == 0 ? "" : diskFile)) LOG("%s can't be used as a disk",diskFile);

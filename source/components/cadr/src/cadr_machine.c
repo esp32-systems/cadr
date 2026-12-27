@@ -29,6 +29,9 @@
 #include "trident_module.h"
 #include "tv_module.h"
 #include "iob_module.h"
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #endif
@@ -70,6 +73,7 @@ static uint32_t memorySize = 0;                                                 
 static uint32_t lastDevice = 0,unibusMap[16],busErrors = 0,interrupts = 0;
 static int reports = 0;
 static bool hasInterrupt = false;                                                   // The wire to the processor
+static uint64_t cyclesAtFrame = 0;                                                  // The processor's, when this frame began
 static int64_t frameStart = 0,clockLast = 0;                                        // Microseconds
 static int64_t frames = 0;
 static int frameCycles = MCH_FRAME_CYCLES,cyclesLeft = 0,slice = MCH_SLICES;
@@ -247,6 +251,7 @@ void MCHReset(bool isCold) {
 static void _NextSlice(void) {
     if (++slice >= MCH_SLICES) {
         slice = 0;
+        cyclesAtFrame = ucpu.cycles;
         frames++;frameStart = frames * 1000000 / MCH_FRAME_RATE;
         TVRetrace();IOBRetrace();
     }
@@ -264,12 +269,21 @@ void MCHRun(int count) {
 }
 
 void MCHRunFrame(void) {
+    static bool wasHalted = false;
     do {
         if (cyclesLeft <= 0) _NextSlice();
+        #ifdef CPU_DEBUGGER
+        const int n = cyclesLeft;
+        cyclesLeft = 0;
+        cyclesLeft += DBGExecute(n);                                                // (It can stop in the middle)
+        #else
         const int n = cyclesLeft;
         cyclesLeft = 0;
         if (!ucpu.isHalted) UCPURun(n);
-    } while (slice < MCH_SLICES - 1);
+        #endif
+    } while (cyclesLeft > 0 || slice < MCH_SLICES - 1);
+    if (ucpu.isHalted && !wasHalted) LOG("The microcode has stopped the processor, at %05o",(unsigned)ucpu.haltAddress);
+    wasHalted = ucpu.isHalted;
 }
 
 /**
@@ -286,6 +300,7 @@ void MCHAdjustTurbo(int taken,int allowed) {
 }
 void MCHSetTurbo(int on) { isTurbo = on != 0;if (!isTurbo) frameCycles = MCH_FRAME_CYCLES; }
 int MCHGetTurbo(void) { return isTurbo; }
+uint32_t MCHGetCyclesInFrame(void) { return (uint32_t)(ucpu.cycles - cyclesAtFrame); }
 int MCHGetFrameCycles(void) { return frameCycles; }
 
 // *******************************************************************************************

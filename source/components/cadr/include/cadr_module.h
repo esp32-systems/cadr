@@ -70,6 +70,7 @@ int64_t MCHGetTime(void);                                                       
 void MCHSetTurbo(int on);
 int MCHGetTurbo(void);
 void MCHAdjustTurbo(int taken,int allowed);                                         // Microseconds : after each frame
+uint32_t MCHGetCyclesInFrame(void);                                                 // Done since it began
 int MCHGetFrameCycles(void);                                                        // Microinstructions in one, with turbo
 //
 //      cadr_run.c

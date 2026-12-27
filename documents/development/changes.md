@@ -6,6 +6,8 @@
 - The display is 1024 x 1024, with all of the CADR's 768 x 963 in the middle, dot for dot.
 - The mouse's middle button is also Shift and the left button, or a turn of the wheel.
 - A menu, on Print Screen : cold and warm boot, the disk, the colours, turbo and the speed. What is chosen is kept in `cadr.cfg`.
+- A debugger for the microcode, on Scroll Lock.
+- When the microcode stops the processor, that is logged.
 - `control.py` can type, point, click, start with another disk, and save the screen.
 - The instruction after a return to the main loop sees VMA, MD and the LC as they were. The System Menu stopped the machine before.
 - `-disk`, `-turbo`, `-type` and `-panel`. Main memory is 2M words if `-memory` isn't given, and was 1M.

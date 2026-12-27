@@ -349,6 +349,12 @@ static void TestDelaySlot(void) {                                               
     SetM(1,0x200);SetM(2,(1 << 14) | 01010);SetM(3,0123);Run(01000);
     Check("After a return, the next sees the old VMA",ucpu.m[6],0123);
     Check("and the one after it, the stream's",ucpu.m[7],0x80);
+    UCPUReset();UCPUShowProm(false);UCPUStart(01000);ucpu.m[7] = 0;                 // The debugger does them one at a time
+    for (int i = 0;i < 6;i++) UCPURun(1);                                           // (The first is lost, as at the start)
+    Check("One at a time : it is the next",UCPUAddress(ucpu.ir),01005);
+    for (int i = 0;i < 3;i++) UCPURun(1);
+    Check("and the old VMA",ucpu.m[6],0123);
+    Check("and the new",ucpu.m[7],0x80);
 }
 
 static void TestFaults(void) {

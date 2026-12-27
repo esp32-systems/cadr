@@ -7,6 +7,7 @@
 | `ucpu_decode.c` | Control memory : decoding what is written to it, the PROM, and MCR files |
 | `ucpu_execute.h` | Running it. The machine includes this, so its bus is compiled in |
 | `ucpu_disassemble.c` | One microinstruction, as text |
+| `debugger/` | The debugger, from Oberon's : `debugger.c` has the keys, `screen.c` what is shown, and `platform.c` draws it |
 | `test/` | `../development/tests.md` |
 
 ## How it works
@@ -29,8 +30,13 @@ A 48 bit microinstruction has many small fields, and taking them apart took most
 - **The PROM** is decoded over the first 1K. When it goes, what is underneath is decoded again. So no fetch has to ask which it is.
 - **The OA register** changes the next instruction. A changed copy is decoded, and done in its place.
 
+## The debugger
+
+It is only there if the application has `CPU_DEBUGGER = 1` in its Makefile. `MCHRunFrame()` then calls `DBGExecute()`, which runs the processor as usual, unless there is a breakpoint : then it is one microinstruction at a time. Stopped, it waits in there, and calls the application's idle function. Stepping over a call does the call, then runs to the address that it left on the SPC stack.
+
 ## Odd things
 
+- After a return to the main loop, the instruction stream goes on at the end of the *next* instruction. That is rarely seen, so it is usually done at once. If the next one looks at VMA, MD, the LC or the map, `UCX_STREAM` is set in it, and `isLate` in the state until it has been done.
 - A handler's place is kept as a distance from the label `BASE`, in 16 bits. With the sanitisers the code is too long for that, so `UC_BY_NUMBER` looks it up in a table.
 - `UCPURun(n)` can do one more than `n`, if the last one skips the next.
 - An instruction already fetched is the old one, even if it is then written over.

@@ -30,6 +30,11 @@ endforeach()
 #       application's Makefile, which board.make passes in the environment.
 #
 set(CPU_DEBUGGER "$ENV{CPU_DEBUGGER}")
+if (CPU_DEBUGGER STREQUAL "ON")
+    file(GLOB debugger_sources ${CMAKE_CURRENT_LIST_DIR}/ucpu/debugger/*.c)
+    list(APPEND LIBRARY_SOURCES ${debugger_sources})
+endif()
+list(APPEND LIBRARY_INCLUDES ucpu/debugger)
 
 #
 #       TinyUSB (the USB host : ESP-IDF's own cannot reach low speed devices through the

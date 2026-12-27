@@ -389,11 +389,13 @@ static __attribute__((noinline,noclone)) void KEEPINRAM(_Run)(int count,int16_t 
     const MICROOP *op;
     uint32_t v = 0;
     int left = count;
+    if (c->isLate) goto LATE;
     NEXT;
 
 BASE:                                                                               // (The compiler may put some before it.)
 LATE:                                                                               // The one after a return, that sees the stream
-    op = ir;ir = pc++;left--;
+    op = ir;ir = pc++;
+    if (--left < 0) goto STOP;                                                      // It is still late, next time
 SLOW:
     SAVE();
     {

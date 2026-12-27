@@ -54,6 +54,7 @@ include_directories(${LIBDIR}/include)
 foreach(part common display usb keyboard hid sound storage roms network ucpu trident tv iob cadr control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
+include_directories(${LIBDIR}/ucpu/debugger)
 
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
 #
@@ -100,6 +101,10 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/cadr/src/*.c"
     "${LIBDIR}/control/src/*.c"
     "${LIBDIR}/network/src/network.c")
+if (CPU_DEBUGGER)
+    file(GLOB debugger_sources "${LIBDIR}/ucpu/debugger/*.c")
+    list(APPEND SHARED_LIB ${debugger_sources})
+endif()
 list(APPEND SHARED_LIB
     ${LIBDIR}/display/src/draw.c
     ${LIBDIR}/sound/src/beep.c

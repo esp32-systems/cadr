@@ -124,7 +124,7 @@ results as the PC.
 
 - [x] `control.py` (extended from stage 4): type into the machine, and use its mouse.
 - [x] A menu on Print Screen: the disk, cold and warm boot, colours, turbo and speed.
-- [ ] A debugger on Scroll Lock, as the reference has.
+- [x] A debugger for the microcode on Scroll Lock, as the reference has.
 
 ## Testing
 

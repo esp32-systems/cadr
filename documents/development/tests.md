@@ -4,7 +4,7 @@
 
 | | What | Against |
 | --- | --- | --- |
-| `ucputest` | 101 checks : small programs for each kind of instruction, the instruction stream, page faults and dispatches | What the documents say |
+| `ucputest` | 104 checks : small programs for each kind of instruction, the instruction stream, page faults and dispatches | What the documents say |
 | | The microcode's own MPY and DIV, 4,000 pairs | C |
 | | The PROM, to its first use of the disk | 505,079 instructions, as the first core took |
 | `comparetest` | 25 million random instructions, with 4 different seeds | `reference.c`, a plain core. Everything in the two is compared |
