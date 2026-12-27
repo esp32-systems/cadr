@@ -14,8 +14,10 @@
 //      memory too.
 //
 //      On the board, what is written goes in a queue, and is written to the real card by the other core, in the same order.
-//      What is read is kept, 4K at a time. Reading something that isn't kept waits until the queue is empty, so it can't be
-//      older than what was written. (From Oberon's oberon_card.c.)
+//      Blocks that follow one another are written together, as the card takes about as long for 64 as it does for 1. When Lisp
+//      starts it copies 20MB of itself from one part of the disk to another. What is read is kept, 16K at a time. Reading
+//      something that isn't kept waits until the queue is empty, so it can't be older than what was written. (From Oberon's
+//      oberon_card.c.)
 //
 
 #include <stdio.h>
@@ -28,9 +30,11 @@
 #include "trident_module.h"
 
 #define BLOCK               (1024)
-#define PIECE               (4096)                                                  // Read this much at once
-#define PIECES              (1024)                                                  // and keep this many. A power of 2
+#define PIECE               (16384)                                                 // Read this much at once
+#define PIECES              (256)                                                   // and keep this many. A power of 2
 #define QUEUE               (512)                                                   // Blocks. A power of 2
+#define MOST_TOGETHER       (64)                                                    // Blocks written at once
+#define ALIGN               (128)                                                   // Else the card's driver copies it, a little at a time
 #define IDLE_FRAMES         (20)                                                    // Not written to for this long : make sure of it
 #define LABEL               (0x4C42414C)                                            // "LABL", the first word of the disk
 #define VERSION             (1)                                                     // and the second
@@ -38,15 +42,14 @@
 #define MOST_HEADS          (256)
 #define DIRECTORY           "/cadr"
 
-typedef struct { uint32_t offset;uint8_t data[BLOCK]; } WAITING;
-
 static char where[FS_MAXFILENAMESIZE+1] = "";
 static int32_t file = -1;
 static uint32_t fileSize = 0;
 static bool canWrite = false,hasFailed = false;
 static uint32_t *pieceAt = NULL;                                                    // Which each is
 static uint8_t *pieces = NULL;
-static WAITING *queue = NULL;
+static uint8_t *queue = NULL;                                                       // The blocks that are waiting to be written,
+static uint32_t *queueAt = NULL;                                                    // and where each goes
 static volatile uint32_t queueIn = 0,queueOut = 0;
 static volatile bool isUnsure = false;                                              // Written, but maybe not to the card itself
 static int idle = 0;
@@ -54,10 +57,16 @@ static int idle = 0;
 const char *DSKWhere(void) { return where; }
 bool DSKHasFailed(void) { return hasFailed; }
 
+static uint8_t *_Allocate(int size) {
+    uint8_t *p = malloc(size + ALIGN);
+    return (p == NULL) ? NULL : (uint8_t *)(((uintptr_t)p + ALIGN - 1) & ~(uintptr_t)(ALIGN - 1));  // (It is never freed.)
+}
+
 bool DSKInitialise(void) {
     if (pieces != NULL) return true;
-    pieces = malloc(PIECES * PIECE);pieceAt = malloc(PIECES * sizeof(uint32_t));queue = malloc(QUEUE * sizeof(WAITING));
-    if (pieces == NULL || pieceAt == NULL || queue == NULL) return false;
+    pieces = _Allocate(PIECES * PIECE);pieceAt = malloc(PIECES * sizeof(uint32_t));
+    queue = _Allocate(QUEUE * BLOCK);queueAt = malloc(QUEUE * sizeof(uint32_t));
+    if (pieces == NULL || pieceAt == NULL || queue == NULL || queueAt == NULL) return false;
     memset(pieceAt,0xFF,PIECES * sizeof(uint32_t));
     return true;
 }
@@ -69,18 +78,18 @@ bool DSKInitialise(void) {
 // *******************************************************************************************
 
 /**
- * @brief      Write a block in the file. (On the board this is the other core.) An image can stop short of the end of
+ * @brief      Write some blocks in the file. (On the board this is the other core.) An image can stop short of the end of
  *             its disk, so it may have to get longer.
  */
-static bool _Put(uint32_t offset,const uint8_t *data) {
+static bool _Put(uint32_t offset,const uint8_t *data,int size) {
     static uint8_t zeros[BLOCK];
     bool ok = true;
     if (offset > fileSize) {                                                        // Not whatever was on the card before
         ok = FSSeek(file,fileSize) >= 0;
         while (ok && fileSize < offset) { ok = FSWrite(file,zeros,BLOCK) == BLOCK;fileSize += BLOCK; }
     }
-    ok = ok && FSSeek(file,offset) >= 0 && FSWrite(file,(void *)data,BLOCK) == BLOCK;
-    if (ok && offset + BLOCK > fileSize) fileSize = offset + BLOCK;
+    ok = ok && FSSeek(file,offset) >= 0 && FSWrite(file,(void *)data,size) == size;
+    if (ok && offset + size > fileSize) fileSize = offset + size;
     if (!ok && !hasFailed) { hasFailed = true;LOG("Can't write %s",where); }
     isUnsure = true;
     return ok;
@@ -88,9 +97,11 @@ static bool _Put(uint32_t offset,const uint8_t *data) {
 
 void DSKWork(void) {
     while (queueOut != __atomic_load_n(&queueIn,__ATOMIC_ACQUIRE)) {
-        const WAITING *w = &queue[queueOut % QUEUE];
-        _Put(w->offset,w->data);
-        __atomic_store_n(&queueOut,queueOut + 1,__ATOMIC_RELEASE);
+        const uint32_t waiting = __atomic_load_n(&queueIn,__ATOMIC_ACQUIRE) - queueOut,first = queueOut % QUEUE;
+        uint32_t n = 1;                                                             // How many follow one another, on the disk and in the queue
+        while (n < waiting && n < MOST_TOGETHER && first + n < QUEUE && queueAt[first + n] == queueAt[first] + n * BLOCK) n++;
+        _Put(queueAt[first],queue + first * BLOCK,n * BLOCK);
+        __atomic_store_n(&queueOut,queueOut + n,__ATOMIC_RELEASE);
     }
 }
 
@@ -132,10 +143,9 @@ static bool _WriteBlock(uint32_t n,const uint8_t *from) {
     const uint32_t offset = n * BLOCK,piece = offset / PIECE,p = piece % PIECES;
     if (!canWrite) return false;
     if (pieceAt[p] == piece) memcpy(pieces + p * PIECE + offset % PIECE,from,BLOCK);
-    if (!VIDHasWorker()) return _Put(offset,from);
+    if (!VIDHasWorker()) return _Put(offset,from,BLOCK);
     while (queueIn - __atomic_load_n(&queueOut,__ATOMIC_ACQUIRE) >= QUEUE) { VIDWake();COMWait(1); }
-    WAITING *w = &queue[queueIn % QUEUE];
-    w->offset = offset;memcpy(w->data,from,BLOCK);
+    queueAt[queueIn % QUEUE] = offset;memcpy(queue + queueIn % QUEUE * BLOCK,from,BLOCK);
     __atomic_store_n(&queueIn,queueIn + 1,__ATOMIC_RELEASE);
     VIDWake();
     return true;
