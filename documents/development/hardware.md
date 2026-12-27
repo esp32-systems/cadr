@@ -62,8 +62,15 @@ leftmost; one bits white on black unless the control register's bit 2
 - **PC**: an SDL3 window at 768 × 963 (resizable; scaled to the window, by
   whole numbers when it fits). Changed lines are copied each frame.
 - **Board**: the HDMI output is 1280 × 720 (the library's only mode,
-  Olimex's timing). 963 lines do not fit. **Decided (2026-12-21): pan, for
-  now** (choice 2 below); the others stay open for later. The choices were:
+  Olimex's timing). 963 lines do not fit. **Decided by the owner (2026-12-27):
+  a 1024 × 1024 HDMI mode**, seen working on the board and the owner's
+  monitor with a test picture, so the whole screen is shown at 1:1. Not
+  written yet. The timing: 80 MHz pixel clock, 1248 × 1068 in all
+  (60.02 Hz); across, front 32, sync 96, back 96; down, front 1,
+  sync 3, back 40; horizontal polarity 1, vertical 0; 24 bits, two lanes at
+  1500 Mbit/s. It reads 189 MB/s from the PSRAM, against 166 for
+  1280 × 720. It replaces panning, decided on 2026-12-21 (choice 2 below).
+  The choices then were:
   1. **A 1280 × 1024 HDMI mode** (SXGA, 108 MHz pixel clock): the screen at
      1:1, centred. Needs a new timing for the DSI and the LT8912B (2 lanes
      at 1500 Mbit/s carry about 125 Mpixel/s at 24 bits, so it should fit)
@@ -134,8 +141,10 @@ sending boot characters.
 
 Three buttons: left → head (bit 14 of 764104), middle → middle (bit 13),
 right → tail (bit 12). The system uses all three often (and clicks them
-twice), so a three-button mouse is best; with two buttons, the middle
-button is left and right pressed together. The position counters move by
+twice), so a three-button mouse is best; the middle
+button is also Shift and the left button, or a turn of the wheel, as in
+oberon (the owner, 2026-12-27). Whether the system itself gives a meaning
+to Shift held with a click is to be checked. The position counters move by
 the host mouse's motion (relative), and the host pointer is hidden over
 the CADR screen.
 

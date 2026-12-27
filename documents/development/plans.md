@@ -9,7 +9,8 @@
 
 - **The processor is exact**, as the microcode depends on it : data paths, the instruction after a jump, the maps. **The devices are only for function** : the registers that the microcode and Lisp use, behaving as they expect. No seek times, ECC, formatting or sync programs. A transfer is done at once, or after a short fixed time where the software needs one.
 - **Memory cycles are done at once.** No place in UCADR reads MD straight after starting a read and expects the old one.
-- The display is 963 lines, and the board's 720 : it is panned, following the mouse, with the who-line always shown (21st December 2026).
+- The display is 963 lines : the board's is to be 1024 x 1024 at 60Hz, which it can show, so all of it is seen, dot for dot (the owner, 27th December 2026 ; it was to be panned). The timing is in `hardware.md`.
+- The mouse's middle button is also Shift and the left button, and a turn of the wheel, as in oberon (`source/oberon/input.c` there), as most mice now don't middle click well (the owner, 27th December 2026).
 - System 100 is the main target, and System 78 the second.
 - The microcode, PROM and disk image are fetched by `getroms.py`, and aren't in the repository, though their licences would allow it.
 - The processor stays on core 0, in the main loop, as in the reference. The plan of the 21st gave it a task on core 1. That was to get 2 million a second from the old core, and shouldn't be needed now.
@@ -86,11 +87,10 @@ stage).
 ## Stage 7: display, keyboard, mouse and clocks
 
 - [ ] The TV: its bitmap memory copied to the frame buffer, the changed
-      lines only, each frame; placed on the 1280×720 HDMI output (the
-      CADR screen is taller than 720: **panned**, decided 2026-12-21: 720 of
-      the 963 lines at 1:1, following the mouse, the who-line always shown).
+      lines only, each frame; placed on a 1024×1024 HDMI output, all
+      of it at 1:1 (the owner, 2026-12-27; the timing is in `hardware.md`).
 - [ ] Keyboard: PC keys to Lisp Machine key codes, as `hardware.md`.
-- [ ] Mouse: position and the three buttons.
+- [ ] Mouse: position and the three buttons, the middle one by Shift-left and the wheel too.
 - [ ] The microsecond clock and the 60 Hz interrupt; the real-time clock.
 
 **Check:** the system is usable: the listener evaluates forms, Zmacs edits
