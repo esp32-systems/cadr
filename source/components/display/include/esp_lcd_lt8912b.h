@@ -324,6 +324,29 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
     }
 
 /**
+ * @brief Video timing configuration structure (1024x1024 50Hz) : 80MHz / (1504 x 1064) = 49.99Hz. It leaves more time
+ *        between the lines, and needs 157MB a second from the PSRAM, where 60Hz needs 189MB.
+ */
+#define ESP_LCD_LT8912B_VIDEO_TIMING_1024x1024_50Hz() \
+    {                               \
+        .hfp            = 128,      \
+        .hs             = 128,      \
+        .hbp            = 224,      \
+        .hact           = 1024,     \
+        .htotal         = 1504,     \
+        .vfp            = 3,        \
+        .vs             = 3,        \
+        .vbp            = 34,       \
+        .vact           = 1024,     \
+        .vtotal         = 1064,     \
+        .h_polarity     = 1,        \
+        .v_polarity     = 0,        \
+        .vic            = 0,        \
+        .aspect_ratio   = LT8912B_ASPECT_RATION_4_3, \
+        .pclk_mhz       = 80,       \
+    }
+
+/**
  * @brief Video timing configuration structure (1280x800 60Hz)
  *
  */

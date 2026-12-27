@@ -149,7 +149,7 @@ int MAINPROGRAM(void) {
     if (!_Options()) return 1;
     if (!MCHInitialise(memoryWords)) { LOG("Not enough memory");return 1; }         // First, for 256K of internal RAM in one piece
     STGInitialise();
-    DSPSetMode(1024,1024);
+    DSPSetRefresh(50);DSPSetMode(1024,1024);
     DSPInitialise();
     if (!VIDInitialise()) { LOG("Not enough memory");return 1; }
     HIDInitialise();

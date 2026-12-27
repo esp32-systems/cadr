@@ -340,6 +340,7 @@ void DSPInitialise(void) {                                                      
     esp_lcd_panel_lt8912b_video_timing_t timing = ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_60Hz();
     if (DSP_HEIGHT == 1024) {
         timing = (esp_lcd_panel_lt8912b_video_timing_t)ESP_LCD_LT8912B_VIDEO_TIMING_1024x1024_60Hz();
+        if (refresh == 50) timing = (esp_lcd_panel_lt8912b_video_timing_t)ESP_LCD_LT8912B_VIDEO_TIMING_1024x1024_50Hz();
         dpiConfig.video_timing.h_size = timing.hact;dpiConfig.video_timing.v_size = timing.vact;
     } else if (refresh == 50) {
         timing = (esp_lcd_panel_lt8912b_video_timing_t)ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_50Hz();
