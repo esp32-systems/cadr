@@ -1,4 +1,5 @@
   -disk <file>        the disk, on the storage : .img. - is none
+  -date <when>        what Lisp is told : now, none, or like 1986-12-27T14:00
   -memory <words>     main memory (default 2097152 ; a multiple of 16384)
   -turbo              the processor as fast as there is time for
   -speed <n>          run at n times the speed, 1-16 ; 0 is flat out

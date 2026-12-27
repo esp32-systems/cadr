@@ -92,21 +92,21 @@ stage). **Passed on the PC, 27th December 2026.** No other emulator was needed.
       of it at 1:1 (the owner, 2026-12-27; the timing is in `hardware.md`).
 - [x] Keyboard: PC keys to Lisp Machine key codes, as `hardware.md`.
 - [x] Mouse: position and the three buttons, the middle one by Shift-left and the wheel too.
-- [x] The microsecond clock and the 60 Hz interrupt. There is no real-time clock: Lisp asks for the date, until stage 8.
+- [x] The microsecond clock and the 60 Hz interrupt. There is no real-time clock: Lisp asks the network for the date.
 
 **Check:** the system is usable: the listener evaluates forms, Zmacs edits
 a buffer, windows can be selected with the mouse. **Passed on the PC, 27th December 2026** : `source/tests/boot`.
 
 ## Stage 8: files and saving
 
-- [ ] A file service: the CADR used Chaosnet to reach a file server. Proposed:
-      the Chaosnet interface emulated, with a small built-in file server
-      on the storage library (a directory on the PC, FAT on the SD card),
-      so the system can load and save files. Real networking is optional.
+- [x] A file service: the Chaosnet interface, with a small file and time server
+      inside the emulator, on the storage library (a directory on the PC, FAT
+      on the SD card). It isn't joined to a real network.
 - [x] Saving a band (`disk-save`) to the disk image, and booting from it.
 
 **Check:** write a file, read it back; save a band, reboot from it, and the
-change is there; the saved disk image also boots in the other build.
+change is there; the saved disk image also boots in the other build. **Passed on the PC, 27th December 2026** :
+the `files` and `bands` parts of `source/tests/boot`. The other build waits for the board.
 
 ## Stage 9: the board, and speed
 

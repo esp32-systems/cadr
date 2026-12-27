@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- 27th December 2026 : **Lisp can load and save files.** The Chaosnet is there, with one other machine on it, called OZ. That keeps files in `/cadr/files` on the storage, and tells Lisp the date and time, so it doesn't ask. `-date` gives it another.
 - 27th December 2026 : **it starts Lisp.** System 100 starts from its disk, and can be typed at. It has the disk, the display, the keyboard, the mouse and the clocks.
 - The display is 1024 x 1024, with all of the CADR's 768 x 963 in the middle, dot for dot.
 - The mouse's middle button is also Shift and the left button, or a turn of the wheel.

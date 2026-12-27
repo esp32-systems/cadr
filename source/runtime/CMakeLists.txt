@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage roms network ucpu trident tv iob cadr control)
+foreach(part common display usb keyboard hid sound storage roms network ucpu trident tv iob chaos cadr control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 include_directories(${LIBDIR}/ucpu/debugger)
@@ -98,6 +98,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/trident/src/*.c"
     "${LIBDIR}/tv/src/*.c"
     "${LIBDIR}/iob/src/*.c"
+    "${LIBDIR}/chaos/src/*.c"
     "${LIBDIR}/cadr/src/*.c"
     "${LIBDIR}/control/src/*.c"
     "${LIBDIR}/network/src/network.c")

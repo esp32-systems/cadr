@@ -11,11 +11,13 @@ It is built for the board, but nothing since the first processor has been run on
 5. Do letters appear as they are typed, while the disk's light is on ?
 6. The beep : `(beep)`.
 7. `control.py cores` : how busy the two cores are.
+8. With the network's cable in, does it know the time, or does Lisp ask before the board has found out ?
+9. Save a file in Zmacs, turn it off and on, and get it again. Is it there on a PC, in `/cadr/files` ?
 
 ## Then
 
 - **Decide where the repository goes.** It has no remote.
 - **Decide about the software's licence** : `roms.md`.
-- A file server and the time, over Chaosnet : stage 8 of `development/plans.md`.
+- A menu item for the time zone, if anyone wants one. `NETSetZone()` is there.
 - System 78.
 - Make the text of the scanned documents again, with `tools/ocr_pdf.sh`.

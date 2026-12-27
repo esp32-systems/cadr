@@ -6,4 +6,4 @@ The keyboard, the mouse, the microsecond clock, the interval timer and the speak
 - The mouse is two counters of 12 bits, and three buttons.
 - `IOBKeysWanted()` says if Lisp has turned the keyboard's interrupt on.
 
-Chaosnet, which is on the same board, isn't here yet. `cadr_machine.c` answers for it : it is always ready, nothing ever comes, and the machine's address is 3050. `test/` tests it by itself : `make -C source/components/iob/test test`.
+Chaosnet, which is on the same board, is `chaos`. `test/` tests it by itself : `make -C source/components/iob/test test`.

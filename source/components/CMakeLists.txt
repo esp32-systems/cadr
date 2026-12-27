@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network ucpu trident tv iob cadr control)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network ucpu trident tv iob chaos cadr control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

@@ -98,6 +98,11 @@ bool DSKIsBusy(void);                                                           
 bool DSKHasFailed(void);                                                            // to a file that couldn't be
 bool DSKFlush(void);                                                                // Write it all, now
 //
+//      cadr_date.c : the date and time, for Lisp
+//
+bool DATSet(const char *text);                                                      // now, none, or 1986-12-27T14:00 when it starts. false : it isn't one
+int64_t DATGet(void);                                                               // Seconds since 1900 began, by local clocks. -1 : it isn't known
+//
 //      cadr_video.c : the picture, on the display
 //
 enum { COLOURS_REAL,COLOURS_PAPER,COLOURS_AMBER,COLOURS_GREEN,COLOURS };

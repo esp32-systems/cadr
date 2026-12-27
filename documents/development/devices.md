@@ -181,20 +181,32 @@ sets bit 5 and, if bit 2 is set, interrupts with vector 260.
 | 764124 write | Interval timer: interrupt (vector 274, if CSR bit 3) after n × 16 µs; clears CSR bit 6, which sets when it expires |
 
 The microsecond clock follows host time. The real time of day comes from
-the network (a time server) or is typed at boot; `io/rtc.lisp` is for an
+the network (OZ's TIME service) or is typed at boot; `io/rtc.lisp` is for an
 optional battery clock, not emulated unless the system needs it.
 
 **General-purpose I/O, 764126**: reads 0.
 
-**Chaosnet, 764140–764152** (vector 270): emulated in stage 8 as a
-functional interface: packets the system sends are passed to a built-in
-file and time server (or a host link), and replies are put in the receive
-buffer. Registers: 764140 CSR (bit 15 receive done, 7 transmit done, 4/5
-interrupt enables, 3 clear receiver, 13 reset), 764142 read: this host's
-address (3050, MIT-LISPM-1 in System 100's table of hosts: with 0, Lisp stops in an error as it starts) (write: next transmit word), 764144 read: next receive word,
-764146 read: receive bit count, 764152 read: start transmission. Until
-stage 8, the interface reports "transmit done" and never receives, so the
-system runs without a network.
+**Chaosnet, 764140–764152** (vector 270): the `chaos` component. The other
+machine is inside the emulator, so a packet is delivered as soon as it is sent.
+
+| Address | |
+| --- | --- |
+| 764140 | CSR. Bit 15 receive done, 7 transmit done, 4 and 5 their interrupt enables; written, 3 clears the receiver, 13 resets it |
+| 764142 read | This machine's address: 3050, MIT-LISPM-1 in System 100's table of hosts. With 0, Lisp stops in an error as it starts |
+| 764142 write | The next word to send. The last is the address of the machine it is for |
+| 764144 read | The next word received |
+| 764146 read | How many bits are left, less one |
+| 764152 read | Send it |
+
+After what was sent, the receiver has three more words: who to, who from, and
+the check.
+
+A packet is 8 words and then up to 488 bytes: opcode (high byte), length, to,
+its connection, from, its connection, packet number, and the last that was
+read. AI Memo 628 has the protocol, `sys/doc/chfile.text` the FILE service, and
+`network/chaos/qfile.lisp` what Lisp really sends, which isn't quite the same:
+OPEN's answer has no version number, LOGIN's words are on one line, and
+CREATE-DIRECTORY has a file's name on the end of the directory's.
 
 ## Not emulated
 

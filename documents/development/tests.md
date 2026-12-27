@@ -16,17 +16,18 @@ To look for rarer things : `make -j -C source/components/ucpu/test SEEDS="11 12 
 
 ## Lisp itself
 
-`make -j5 -k -C source/tests/boot test` starts Lisp in five emulators, and takes about a minute. It types, and reads the answers from the screen's dots, having learnt the font first. It needs the disk.
+`make -j5 -k -C source/tests/boot test` starts Lisp in six emulators, five at a time, and takes about a minute. It types, and reads the answers from the screen's dots, having learnt the font first. It needs the disk.
 
 | | What |
 | --- | --- |
 | `lisp` | 14 checks : big numbers, a function, compiling, floating point, ratios, strings, sorting, arrays, flavors, the error handler, the time |
 | `windows` | 7 : Zmacs, typing in it and two of its commands, the pointer going where it is put, and the System Menu |
+| `files` | 13 : the time from the network, a file written, compiled and loaded, 4,000 lines read, copying text and binary, a list, renaming, deleting, every character, a file that isn't there, and saving from Zmacs |
 | `boots` | 2 : a variable is still there after a warm boot, and isn't after a cold one |
 | `bands` | 2 : a band that is saved starts by itself, and after a cold boot once it is the current one |
 | `repeat` | Two runs leave the same picture and count |
 
-`make -C source/components/trident/test test` (23 checks) and the same in `iob` (21) test those by themselves.
+`make -C source/components/trident/test test` (23 checks) and the same in `iob` (21) and `chaos` (191, many of them the same few on each packet) test those by themselves.
 
 ## Others
 

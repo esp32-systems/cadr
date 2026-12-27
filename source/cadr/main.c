@@ -72,6 +72,7 @@ static bool _Options(void) {
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-disk") == 0) diskFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
+        if (strcmp(option,"-date") == 0 && !DATSet(value)) { LOG("-date is now, none, or like 1986-12-27T14:00");return false; }
     }
     if (memoryWords != 0 && memoryWords % MCH_MEMORY_UNIT == 0 && memoryWords <= MCH_MOST_MEMORY) return true;
     LOG("-memory has to be a multiple of %d, and at most %d",MCH_MEMORY_UNIT,MCH_MOST_MEMORY);

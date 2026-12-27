@@ -16,9 +16,9 @@ The PC needs a C compiler, CMake and SDL3. The board needs PlatformIO.
 
 ## To begin with
 
-After a few seconds Lisp says `Please type the date and time:`. Type something like `12/27/86 14:00`, press Return, and answer the question that it asks with `y`. **Give it a year in the 1980s**, as it doesn't expect to be used now.
+After a few seconds there is a Lisp Listener. If Lisp says `Please type the date and time:`, it couldn't find that out. (On the board that is so if it isn't on a network.) Type something like `12/27/26 14:00`, press Return, and answer the question that it asks with `y`.
 
-Then it is a Lisp Listener. It does what you type as soon as the last bracket is closed, without Return :
+The Listener does what you type as soon as the last bracket is closed, without Return :
 
 ```
 (+ 1 2)
@@ -31,11 +31,35 @@ Then it is a Lisp Listener. It does what you type as soon as the last bracket is
 - **F2 and then a letter** goes to another program : E is Zmacs, the editor, L is Lisp, P is Peek, which shows what the machine is doing, and F6 lists them all.
 - **F1 and then a letter** does something to the screen or the keyboard. F6 lists those too.
 - **The right button of the mouse** gets the System Menu in Lisp, and a menu in most other places. The white line near the bottom says what the buttons do.
-- In Zmacs, Ctrl and Meta (Alt) do much as in Emacs. Ctrl-Shift-C compiles the function that you are in. There is nowhere to save a file yet.
+- In Zmacs, Ctrl and Meta (Alt) do much as in Emacs. Ctrl-Shift-C compiles the function that you are in. Ctrl-X Ctrl-F gets a file, and Ctrl-X Ctrl-S saves it.
+
+## Files
+
+Lisp's files were on another machine, called OZ. Here that is a directory, `/cadr/files` on the storage, which is made when it is first used. On the PC, `make run` has its storage in `source/runtime/storage`, and otherwise it is the directory that it is run in, or what `-storage` says.
+
+```
+(login 'lispm t)
+(fs:create-directory "OZ://work//")
+(compile-file "OZ://work//hello.lisp")
+(load "OZ://work//hello.qfasl")
+(listf "OZ://work//*.*")
+```
+
+- **When you type Lisp, each `/` in a name has to be typed twice**, as it is what puts odd characters in a string. In Zmacs, and where Lisp asks for a name, once is right : `/work/hello.lisp`.
+- `(login 'lispm t)` says who you are. Lisp asks, if you don't.
+- Text files are ordinary ones, that the PC can read and write.
+- `copy-file`, `rename-file`, `delete-file` and `probef` work too. `(chaos:hostat "OZ")` says if OZ is there.
+
+**The system's own files** can be there as well. Get `sys-100-0.tar.gz` (`roms.md`), and copy what is in its `sys` to `/cadr/files/tree`. It is 40MB. Then Lisp can find its own source, and load the demonstrations :
+
+```
+(make-system :hacks :noconfirm)
+(hacks:demo)
+```
 
 ## Keeping what you have done
 
-There is no file server yet, but the whole of Lisp can be saved on its disk, as it is, and started from later. Lisp calls that a band. The disk has room for six, `LOD1` to `LOD6`. 1 and 2 are used, and 2 is the one that it starts from.
+The whole of Lisp can be saved on its disk, as it is, and started from later. Lisp calls that a band. The disk has room for six, `LOD1` to `LOD6`. 1 and 2 are used, and 2 is the one that it starts from.
 
 ```
 (disk-save 3)
@@ -120,6 +144,7 @@ A breakpoint slows the machine down a lot, as it then goes a microinstruction at
 | `-memory <words>` | Main memory. 2097152 if not given ; a multiple of 16384 |
 | `-turbo` | The processor as fast as there is time for |
 | `-speed <n>` | 1 to 16 times a real CADR's, or 0 for as fast as it can |
+| `-date <when>` | What Lisp is told : `now`, `none`, so that it asks, or like `1986-12-27T14:00` |
 | `-type <text>` | Type this when Lisp has started. `\n` is Return |
 | `-debug` | Start in the debugger |
 | `-panel` | Show the processor's registers, and not the screen |

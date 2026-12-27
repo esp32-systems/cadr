@@ -120,8 +120,8 @@ the CADR screen.
 The clocks go by the machine's own frames, 60 a second, and within one by how
 much of it has been done. So they keep step with the real world at any
 processor speed, turbo too, and a run is the same every time, which the tests
-need. With `-speed` they go as many times faster. Lisp asks for the date when
-it starts. Stage 8 is to give it that from the host.
+need. With `-speed` they go as many times faster. Lisp asks OZ, on
+the Chaosnet, for the date when it starts : the host's, or what `-date` says.
 
 ## Sound
 

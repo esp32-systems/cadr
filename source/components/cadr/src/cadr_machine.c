@@ -29,6 +29,7 @@
 #include "trident_module.h"
 #include "tv_module.h"
 #include "iob_module.h"
+#include "chaos_module.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
@@ -60,8 +61,6 @@
 #define NO_XBUS         (1u << 0)                                                   // In BUS_ERRORS : nothing was there
 #define NO_UNIBUS       (1u << 3)
 
-#define CHAOS_IDLE      (0200)                                                      // Its transmitter has finished
-#define CHAOS_ADDRESS   (03050)                                                     // Its switches. MIT-LISPM-1, in System 100's table of hosts
 #define REPORTS         (8)                                                         // Unknown addresses that are logged
 #define SPEAKER_QUIET   (100000)                                                    // Microseconds : after this it is a new sound
 #define SPEAKER_EACH    (15000)                                                     // How often its pitch is told to the sound
@@ -118,7 +117,8 @@ static void _Speaker(void) {
  * @brief      Work out whether the processor is interrupted. Called whenever something that matters may have changed.
  */
 static void _Interrupts(void) {
-    const int vector = IOBInterrupt(MCHGetTime());
+    int vector = IOBInterrupt(MCHGetTime());
+    if (vector == 0) vector = CHAInterrupt();
     if (vector != 0 && (interrupts & (IS_ENABLED | STOPPED | HAS_VECTOR)) == IS_ENABLED) {
         interrupts = (interrupts & ~VECTOR_BITS) | HAS_VECTOR | (vector & VECTOR_BITS);
         if (interrupts & ONLY_ONE) interrupts |= STOPPED;
@@ -147,7 +147,11 @@ static uint32_t _ReadUnibus(uint32_t a) {
         _Interrupts();
         return d;
     }
-    if (a >= CHAOS_FIRST && a <= CHAOS_LAST) return (a == CHAOS_FIRST) ? CHAOS_IDLE : (a == CHAOS_FIRST + 2) ? CHAOS_ADDRESS : 0;
+    if (a >= CHAOS_FIRST && a <= CHAOS_LAST) {
+        const uint32_t d = CHARead(a - CHAOS_FIRST);
+        _Interrupts();
+        return d;
+    }
     if (a >= UNIBUS_MAP && a < UNIBUS_MAP_END) return unibusMap[(a - UNIBUS_MAP) / 2];
     switch (a) {
         case INTERRUPTS: return interrupts | IS_LOCAL;
@@ -160,7 +164,7 @@ static uint32_t _ReadUnibus(uint32_t a) {
 static void _WriteUnibus(uint32_t a,uint32_t data) {
     data &= 0xFFFF;
     if (a >= IOB_FIRST && a <= IOB_LAST) IOBWrite(a - IOB_FIRST,data);
-    else if (a >= CHAOS_FIRST && a <= CHAOS_LAST) return;
+    else if (a >= CHAOS_FIRST && a <= CHAOS_LAST) CHAWrite(a - CHAOS_FIRST,data);
     else if (a >= UNIBUS_MAP && a < UNIBUS_MAP_END) unibusMap[(a - UNIBUS_MAP) / 2] = data;
     else switch (a) {
         case INTERRUPTS: interrupts = (interrupts & ~CAN_WRITE) | (data & CAN_WRITE);break;
@@ -228,7 +232,8 @@ bool MCHInitialise(uint32_t words) {
     memory = calloc(words,sizeof(uint32_t));
     #endif
     memorySize = (memory == NULL) ? 0 : words;
-    IOBInitialise(&ioHost);TRIInitialise(&diskHost);
+    static const CHAHOST chaosHost = { .date = DATGet };
+    CHAInitialise(&chaosHost);IOBInitialise(&ioHost);TRIInitialise(&diskHost);
     return memorySize != 0 && TVInitialise() && DSKInitialise();
 }
 
@@ -240,7 +245,7 @@ void MCHReset(bool isCold) {
         cyclesLeft = 0;slice = MCH_SLICES - 1;
         memset(memory,0,memorySize * sizeof(uint32_t));memset(tvMemory,0,TV_WORDS * sizeof(uint32_t));
     }
-    TVReset();TRIReset();IOBReset();KEYReset();
+    TVReset();TRIReset();IOBReset();CHAReset();KEYReset();
     hasInterrupt = false;
     UCPUReset();
 }

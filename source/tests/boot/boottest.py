@@ -10,7 +10,7 @@
 # *******************************************************************************************
 # *******************************************************************************************
 #
-#       boottest.py <part> ...      lisp, windows, boots, bands or repeat ; "make -j4 test" does them all at once
+#       boottest.py <part> ...      lisp, windows, files, boots, bands or repeat ; "make -j4 test" does them all at once
 #
 #       Each part has an emulator of its own, with its own storage in build/test, so its own copy of the disk. It is
 #       only run for a number of frames, and stopped while it is typed at and read. So it doesn't matter how fast the
@@ -21,7 +21,7 @@
 # *******************************************************************************************
 # *******************************************************************************************
 
-import hashlib,os,socket,subprocess,sys
+import hashlib,os,shutil,socket,subprocess,sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE,"..","..","..")
@@ -47,14 +47,14 @@ def FreePort():
         return s.getsockname()[1]
 
 class Lisp:
-    def __init__(self,name):
+    def __init__(self,name,date = "none"):
         self.storage = os.path.join(ROOT,"build","test","boot-" + name)
         os.makedirs(self.storage,exist_ok = True)
         image = os.path.join(self.storage,"cadr","disk-sys-100-0.img")          # The last test's
         if os.path.exists(image): os.remove(image)
         port = FreePort()
         self.log = open(os.path.join(self.storage,"log"),"w")
-        self.process = subprocess.Popen([ os.path.join(ROOT,"build","cadr"),"-headless","-disk","-","-speed","0","-control",str(port),"-storage",self.storage ],
+        self.process = subprocess.Popen([ os.path.join(ROOT,"build","cadr"),"-headless","-disk","-","-speed","0","-date",date,"-control",str(port),"-storage",self.storage ],
                                         stdout = self.log,stderr = self.log)
         for attempt in range(20):
             try: self.link = control.Link("tcp:localhost:{0}".format(port));break
@@ -171,6 +171,46 @@ def TestWindows():
     control.SavePNG(os.path.join(l.storage,"menu.png"),control.Picture(l.link))
     l.Close()
 
+def TestFiles():                                                                # (In Lisp a / is typed twice)
+    l = Lisp("files","1986-12-27T14:00")
+    where = os.path.join(l.storage,"cadr","files")
+    shutil.rmtree(where,ignore_errors = True);os.makedirs(where)
+    big = "".join("line {0} of a big file\n".format(i) for i in range(4000))
+    with open(os.path.join(where,"big.text"),"w") as f: f.write(big)
+    def Read(name):
+        try:
+            with open(os.path.join(where,*name.split("/")),"rb") as f: return f.read()
+        except OSError: return b"(It isn't there)"
+    l.Run(900);l.LearnFont()                                                    # It doesn't ask for the time
+    Check("the time",l.Evaluate("(time:print-current-time)"),"12/27/86 14:00:")
+    l.Type("(login 'lispm t)\n",300)
+    Check("who is there",l.Evaluate('(chaos:hostat "OZ")',900),"MIT-OZ")
+    l.Type('(fs:create-directory "OZ://work//")\n',300)
+    l.Type('(with-open-file (s "OZ://work//fact.lisp" :direction :output) (format s ";;; -*- Mode: LISP; Package: USER -*-~%(defun fact (n) (if (= n 0) 1 (* n (fact (1- n)))))~%"))\n',400)
+    Check("written",Read("work/fact.lisp").decode("latin-1"),"USER -*-\n(defun fact (n)")
+    Check("compiled",l.Evaluate('(compile-file "OZ://work//fact.lisp")',900),"fact.qfasl")
+    Check("loaded",l.Evaluate('(progn (load "OZ://work//fact.qfasl") (list (typep #\'fact \'compiled-function) (fact 20)))',900),"(T 2432902008176640000)")
+    l.Type('(defun lines () (with-open-file (s "OZ://big.text") (loop for (line eof) = (multiple-value-list (send s :line-in)) until eof count t)))\n(compile \'lines)\n',600)
+    Check("4000 lines",l.Evaluate("(lines)",2400),"\n4000")
+    l.Type('(copy-file "OZ://big.text" "OZ://work//copy.text")\n',3000)
+    Check("copied",str(Read("work/copy.text") == big.encode()),"True")
+    l.Type('(copy-file "OZ://work//fact.qfasl" "OZ://work//copy.qfasl")\n',900)
+    Check("binary too",str(Read("work/copy.qfasl") == Read("work/fact.qfasl")),"True")
+    l.Type('(rename-file "OZ://work//copy.text" "OZ://work//moved.text")\n',300)
+    l.Type('(delete-file "OZ://work//copy.qfasl")\n',300)
+    Check("a list",l.Evaluate('(listf "OZ://work//*.*")',400),"moved.text")
+    Check("renamed and deleted"," ".join(sorted(os.listdir(os.path.join(where,"work")))),"fact.lisp fact.qfasl moved.text")
+    l.Type('(with-open-file (s "OZ://chars" :direction :output) (dotimes (i 256) (send s :tyo i)))\n',300)
+    Check("every character",l.Evaluate('(with-open-file (s "OZ://chars") (list (loop for i below 256 count (eql (send s :tyi) i))))',400),"(256)")
+    Check("one that isn't there",l.Evaluate('(open "OZ://none.text")',400),"File not found for OZ: /none.text")
+    l.Key("f4",120)
+    l.Key("f2",10);l.Key("e",300)
+    l.Type("\x18\x06",60);l.Type("/work/hello.lisp\n",300)                      # Ctrl-X Ctrl-F
+    l.Type("(defun hello () 'hello)\n",60);l.Type("\x18\x13",400)              # Ctrl-X Ctrl-S
+    Check("saved by Zmacs",Read("work/hello.lisp").decode("latin-1"),"(defun hello () 'hello)\n")
+    control.SavePNG(os.path.join(l.storage,"zmacs.png"),control.Picture(l.link))
+    l.Close()
+
 def TestBoots():
     l = Lisp("boots")
     l.Start()
@@ -204,6 +244,6 @@ def TestRepeat():
     Check("twice the same",str(sums[0] == sums[1]),"True")
 
 for part in sys.argv[1:]:
-    print(part);{ "lisp":TestLisp,"windows":TestWindows,"boots":TestBoots,"bands":TestBands,"repeat":TestRepeat }[part]()
+    print(part);{ "lisp":TestLisp,"windows":TestWindows,"files":TestFiles,"boots":TestBoots,"bands":TestBands,"repeat":TestRepeat }[part]()
 print("{0} checks, {1} failed".format(checks,failures))
 sys.exit(failures != 0)

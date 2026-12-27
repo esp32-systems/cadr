@@ -2,9 +2,9 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**An MIT CADR Lisp Machine, for the Olimex ESP32-P4-PC and the PC. On the PC it starts System 100, and Lisp, Zmacs and the menus work.** Stages 1 to 7 of `plans.md` are done. Nothing since the first processor has been run on the board : `../todo.md` lists what to try.
+**An MIT CADR Lisp Machine, for the Olimex ESP32-P4-PC and the PC. On the PC it starts System 100, and Lisp, Zmacs and the menus work.** Stages 1 to 8 of `plans.md` are done. Nothing since the first processor has been run on the board : `../todo.md` lists what to try.
 
-Next is a file server over Chaosnet : stage 8.
+It has files and the time, from a server inside the emulator. Next is the board, stage 9, when the owner says.
 
 ## The rules
 
@@ -25,6 +25,7 @@ Next is a file server over Chaosnet : stage 8.
 - `main.c` puts UCADR in control memory, but the PROM then loads it again from the disk.
 - The TV's interrupt is what makes Lisp's processes and the mouse go. Bit 3 of its register doesn't allow it, whatever you read.
 - Chaosnet's address register must not read 0, or Lisp stops in an error as it starts.
+- In Lisp a `/` is typed twice. A test that forgets leaves a string open, and everything after goes into it.
 - To see what Lisp is doing, `control.py type` and `shot`. `source/tests/boot/boottest.py` reads the screen as text.
 - A key sent before Lisp has started would be taken as an order to start warm, so `cadr_keyboard.c` keeps them back.
 - `-memory` is in words, not bytes.

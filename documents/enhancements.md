@@ -3,6 +3,7 @@
 - Turbo : the processor as fast as there is time for. On a PC that is about 30 times as fast.
 - The disk answers at once, so Lisp starts in a few seconds.
 - 2M words of memory (8MB). Most real ones had far less, and `-memory` can give it up to 3,932,160.
+- Its file server is inside it, and its text files are the PC's.
 - Any number of disks, chosen from a menu.
 - The screen in other colours.
 - Turning the wheel, or Shift and the left button, is the mouse's middle button.
