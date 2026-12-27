@@ -136,7 +136,7 @@ static void _Interrupts(void) {
 
 static uint32_t _Nothing(uint32_t address,bool isUnibus) {
     busErrors |= isUnibus ? NO_UNIBUS : NO_XBUS;
-    if (reports < REPORTS) { reports++;LOG("There is nothing at %o",(unsigned)address); }
+    if (reports < REPORTS && address != lastDevice) { reports++;LOG("There is nothing at %o",(unsigned)address); }
     lastDevice = address;
     return 0;
 }

@@ -7,6 +7,7 @@
 - The mouse's middle button is also Shift and the left button, or a turn of the wheel.
 - A menu, on Print Screen : cold and warm boot, the disk, the colours, turbo and the speed. What is chosen is kept in `cadr.cfg`.
 - A debugger for the microcode, on Scroll Lock.
+- `make emulators` works again.
 - When the microcode stops the processor, that is logged.
 - `control.py` can type, point, click, start with another disk, and save the screen.
 - The instruction after a return to the main loop sees VMA, MD and the LC as they were. The System Menu stopped the machine before.

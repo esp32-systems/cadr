@@ -6,7 +6,7 @@
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
 # *******************************************************************************************
-PARTS = lisp windows boots repeat
+PARTS = lisp windows boots bands repeat
 
 test: $(PARTS)
 

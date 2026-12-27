@@ -103,7 +103,7 @@ a buffer, windows can be selected with the mouse. **Passed on the PC, 27th Decem
       the Chaosnet interface emulated, with a small built-in file server
       on the storage library (a directory on the PC, FAT on the SD card),
       so the system can load and save files. Real networking is optional.
-- [ ] Saving a band (`disk-save`) to the disk image, and booting from it.
+- [x] Saving a band (`disk-save`) to the disk image, and booting from it.
 
 **Check:** write a file, read it back; save a band, reboot from it, and the
 change is there; the saved disk image also boots in the other build.

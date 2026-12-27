@@ -1,7 +1,6 @@
 # What it doesn't do
 
 - **There is no network, so no file server.** Lisp can't load or save files on another machine, and asks for the date when it starts. Zmacs can edit, but has nowhere to save.
-- **Saving a band** (`disk-save`) hasn't been tried.
 - **None of this has been tried on the board.** `todo.md` says what to look at.
 - The serial port, the second disk controller and the Spy aren't there. Something that isn't there reads as 0.
 - System 78, the older one, hasn't been tried. Its microcode is different, so the pointer won't follow the PC's exactly.

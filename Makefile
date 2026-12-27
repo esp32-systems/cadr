@@ -16,7 +16,7 @@
 #
 # *******************************************************************************************
 
-APPS := $(patsubst %/Makefile,%,source/cadr/Makefile $(wildcard source/tests/*/Makefile))
+APPS := source/cadr $(patsubst %/main.c,%,$(wildcard source/tests/*/main.c))
 
 .PHONY: build compile clean list emulators
 

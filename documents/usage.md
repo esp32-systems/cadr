@@ -33,6 +33,16 @@ Then it is a Lisp Listener. It does what you type as soon as the last bracket is
 - **The right button of the mouse** gets the System Menu in Lisp, and a menu in most other places. The white line near the bottom says what the buttons do.
 - In Zmacs, Ctrl and Meta (Alt) do much as in Emacs. Ctrl-Shift-C compiles the function that you are in. There is nowhere to save a file yet.
 
+## Keeping what you have done
+
+There is no file server yet, but the whole of Lisp can be saved on its disk, as it is, and started from later. Lisp calls that a band. The disk has room for six, `LOD1` to `LOD6`. 1 and 2 are used, and 2 is the one that it starts from.
+
+```
+(disk-save 3)
+```
+
+It asks what to call it, and takes a few seconds. Then it starts again, from what was saved. `(set-current-band 3)` makes a cold boot start from that one too, and `(set-current-band 2)` goes back. `(print-disk-label)` lists them.
+
 ## The mouse
 
 Lisp uses all three buttons. Few mice have a good middle one, so there are other ways :

@@ -16,6 +16,6 @@ It is built for the board, but nothing since the first processor has been run on
 
 - **Decide where the repository goes.** It has no remote.
 - **Decide about the software's licence** : `roms.md`.
-- A file server and the time, over Chaosnet, and saving a band : stage 8 of `development/plans.md`.
+- A file server and the time, over Chaosnet : stage 8 of `development/plans.md`.
 - System 78.
 - Make the text of the scanned documents again, with `tools/ocr_pdf.sh`.

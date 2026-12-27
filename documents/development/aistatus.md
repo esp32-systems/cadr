@@ -4,7 +4,7 @@ For whoever picks this up. Read it first, then `plans.md`.
 
 **An MIT CADR Lisp Machine, for the Olimex ESP32-P4-PC and the PC. On the PC it starts System 100, and Lisp, Zmacs and the menus work.** Stages 1 to 7 of `plans.md` are done. Nothing since the first processor has been run on the board : `../todo.md` lists what to try.
 
-Next are a file server over Chaosnet, and saving a band : stage 8.
+Next is a file server over Chaosnet : stage 8.
 
 ## The rules
 
@@ -17,7 +17,7 @@ Next are a file server over Chaosnet, and saving a band : stage 8.
 ## Things that would catch you out
 
 - **The memo is wrong in places, and contradicts itself.** The schematics settle it (`cadr-sources/extract/verilog/cadr.v` is made from them), with what UCADR needs. `processor.md` has each case. Don't "correct" the code from the memo.
-- A handler in `ucpu_execute.h` must do just what `test/reference.c` does. After any change : `make -j -C source/components/ucpu/test`. It takes 10 seconds. Then `make -j4 -k -C source/tests/boot test`, which is under a minute.
+- A handler in `ucpu_execute.h` must do just what `test/reference.c` does. After any change : `make -j -C source/components/ucpu/test`. It takes 10 seconds. Then `make -j5 -k -C source/tests/boot test`, which is about a minute.
 - **Never take the address of `ir` or `pc` in `_Run()`.** The compiler then keeps them in memory, and it is a quarter slower.
 - `ucpu.f[n]` is functional source n. The handlers that work one out (FROM_...) leave it there.
 - Two of UCADR's instructions use functional sources that don't exist, by mistake in the original.

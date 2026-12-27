@@ -10,7 +10,7 @@
 # *******************************************************************************************
 # *******************************************************************************************
 #
-#       boottest.py <part> ...      lisp, windows, boots or repeat ; "make -j4 test" does them all at once
+#       boottest.py <part> ...      lisp, windows, boots, bands or repeat ; "make -j4 test" does them all at once
 #
 #       Each part has an emulator of its own, with its own storage in build/test, so its own copy of the disk. It is
 #       only run for a number of frames, and stopped while it is typed at and read. So it doesn't matter how fast the
@@ -105,11 +105,12 @@ class Lisp:
     def TextAt(self,lines,at):
         return "\n".join("".join(self.font.get(self.Cell(lines,r,c,at),"?") for c in range(COLUMNS)).rstrip() for r in range(ROWS)).rstrip()
 
-    def Shows(self,text):                                                       # Is it anywhere, on one line ? Not only in rows
+    def Shows(self,text,isInverse = False):                                                       # Is it anywhere, on one line ? Not only in rows
         shapes = { c:cell for cell,c in self.font.items() }
         rows = [ "".join(shapes[c][i * WIDTH:(i + 1) * WIDTH] for c in text) for i in range(HEIGHT) ]
         full = max(range(HEIGHT),key = lambda i: rows[i].count("1"))
         lines = self.Picture()
+        if isInverse: lines = [ l.translate({ 48:"1",49:"0" }) for l in lines ]
         for y in range(full,len(lines) - HEIGHT + full):
             x = lines[y].find(rows[full])
             while x >= 0:
@@ -166,7 +167,7 @@ def TestWindows():
         l.link.Command("MOUSE","0","0","2");l.Run(5)                            # Right, twice
         l.link.Command("MOUSE","0","0","0");l.Run(5)
     l.Run(200)
-    Check("the System Menu",str(l.Shows("View or change the attributes") or l.Shows("Lisp Listener 1")),"True")
+    Check("the System Menu",str(l.Shows("View or change the attributes",True)),"True")
     control.SavePNG(os.path.join(l.storage,"menu.png"),control.Picture(l.link))
     l.Close()
 
@@ -181,6 +182,18 @@ def TestBoots():
     Check("after a cold one it isn't",l.Evaluate("(boundp 'kept)"),"NIL")
     l.Close()
 
+def TestBands():
+    l = Lisp("bands")
+    l.Start()
+    l.Type("(setq kept 12345)\n")
+    l.Type("(disk-save 3 t)\n",1500)                                            # It starts from it by itself
+    l.Start(False)
+    Check("a band that was saved starts",l.Evaluate("(list 'kept 'is kept)"),"12345)")
+    l.Type("(set-current-band 3)\n",200);l.Type("y",200)
+    l.link.Command("RESET");l.Start(False)
+    Check("and does after a cold boot",l.Evaluate("(list 'kept 'is kept)"),"12345)")
+    l.Close()
+
 def TestRepeat():
     sums = []
     for n in range(2):
@@ -191,6 +204,6 @@ def TestRepeat():
     Check("twice the same",str(sums[0] == sums[1]),"True")
 
 for part in sys.argv[1:]:
-    print(part);{ "lisp":TestLisp,"windows":TestWindows,"boots":TestBoots,"repeat":TestRepeat }[part]()
+    print(part);{ "lisp":TestLisp,"windows":TestWindows,"boots":TestBoots,"bands":TestBands,"repeat":TestRepeat }[part]()
 print("{0} checks, {1} failed".format(checks,failures))
 sys.exit(failures != 0)
