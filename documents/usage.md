@@ -1,27 +1,96 @@
 # Using it
 
-**So far it is only the processor.** It runs the boot PROM, which tests it and then waits for a disk. There is no disk, display or keyboard yet, so no Lisp. The screen shows what the processor is doing.
+It is the MIT CADR, a computer of 1979 made to run Lisp and nothing else, with a megabyte or more of memory, a screen of 768 x 963 dots, and a mouse with three buttons. It starts System 100. `install.md` is for putting it on the board.
 
 ## Building it
 
 ```
-python3 source/scripts/getroms.py       the microcode : roms.md
-make -C source/cadr run                 build it for the PC, and run it
-make -C source/cadr compile             build it for the board
-make -C source/cadr upload              and put it on
-make emulators                          everything, for the PC
+python3 source/scripts/getroms.py -disk     the microcode and the disk : roms.md
+make -C source/cadr run                     build it for the PC, and run it
+make -C source/cadr compile                 build it for the board
+make -C source/cadr upload                  and put it on
+make emulators                              everything, for the PC
 ```
 
 The PC needs a C compiler, CMake and SDL3. The board needs PlatformIO.
 
-## Options, on the PC
+## To begin with
 
-`make -C source/cadr run ARGS="-speed 0"`, or `build/cadr -speed 0`. `--help` lists them all.
+After a few seconds Lisp says `Please type the date and time:`. Type something like `12/27/86 14:00`, press Return, and answer the question that it asks with `y`. **Give it a year in the 1980s**, as it doesn't expect to be used now.
+
+Then it is a Lisp Listener. It does what you type as soon as the last bracket is closed, without Return :
+
+```
+(+ 1 2)
+(defun fact (n) (if (zerop n) 1 (* n (fact (1- n)))))
+(fact 40)
+(compile 'fact)
+```
+
+- **When something is wrong** it says so, and may ask `Enter the debugger (No means abort instead)?`. Type `n`. If it shows an arrow and not a new line, it is in the debugger, and Abort (F4) leaves that.
+- **F2 and then a letter** goes to another program : E is Zmacs, the editor, L is Lisp, P is Peek, which shows what the machine is doing, and F6 lists them all.
+- **F1 and then a letter** does something to the screen or the keyboard. F6 lists those too.
+- **The right button of the mouse** gets the System Menu in Lisp, and a menu in most other places. The white line near the bottom says what the buttons do.
+- In Zmacs, Ctrl and Meta (Alt) do much as in Emacs. Ctrl-Shift-C compiles the function that you are in. There is nowhere to save a file yet.
+
+## The mouse
+
+Lisp uses all three buttons. Few mice have a good middle one, so there are other ways :
+
+- **Turn the wheel** a notch, either way. That is one click, where the pointer is.
+- **Hold Shift, and click the left button.**
+- Push the wheel, if yours does that well.
+
+## The keys
+
+Letters and figures are where they are on an American keyboard. The CADR's brackets didn't need Shift, and here `[` and `]` give `(` and `)`. With Shift they give `{` and `}`.
+
+| | | | |
+| --- | --- | --- | --- |
+| F1 | Terminal | F7 | Macro |
+| F2 | System | F8 | Call |
+| F3 | Network | F9 | Break |
+| F4, Right | Abort | F10, Down | Resume |
+| F5, Left | Clear Input | F11 | Status |
+| F6 | Help | F12 | End |
+| Escape | Alt Mode | Backspace | Rubout |
+| Insert | Line | Delete | Clear Screen |
+| Home, End | Hand left, right | Page Up, Down | Hand up, down |
+| Left Alt | Meta | Right Alt | Super |
+| Left Windows | Hyper | Right Windows | Top |
+| Menu | Greek | Up | System |
+
+The emulator has some for itself :
 
 | | |
 | --- | --- |
-| `-memory <words>` | Main memory. 1048576 if not given ; a multiple of 16384 |
+| Print Screen | The menu |
+| Ctrl-Escape | A cold boot : turn it off and on |
+| Pause | A warm boot : Lisp starts again, but what you defined stays. For when it is stuck |
+| Ctrl-F12 | Turbo |
+
+## The menu
+
+Arrow keys move and change, and Return chooses. What you choose is kept in `cadr.cfg`, which is in `/cadr` on the board.
+
+- **Cold boot** and **Warm boot** are Ctrl-Escape and Pause.
+- **Disk** : put another one in, and start from it. In the list, a letter goes to the next name that starts with it.
+- **Colours** : how the dots look. The CADR's had only two.
+- **Processor** : "Real" is a CADR's 5 million microinstructions a second. "Turbo" gives it all the time that there is, and the clocks stay right.
+- **Speed** : "Flat out" makes the clocks go quicker as well.
+
+## Options, on the PC
+
+`make -C source/cadr run ARGS="-turbo"`, or `build/cadr -turbo`. `--help` lists them all.
+
+| | |
+| --- | --- |
+| `-disk <file>` | The disk, on the storage. `-` is none |
+| `-memory <words>` | Main memory. 2097152 if not given ; a multiple of 16384 |
+| `-turbo` | The processor as fast as there is time for |
 | `-speed <n>` | 1 to 16 times a real CADR's, or 0 for as fast as it can |
+| `-type <text>` | Type this when Lisp has started. `\n` is Return |
+| `-panel` | Show the processor's registers, and not the screen |
 | `-frames <n>` | Run so many 60ths of a second, then close |
 | `-trace <n>` | Log the first so many microinstructions |
 | `-screenshot <file>`, `-dump <file>` | Save the picture, or main memory, when it closes |
@@ -31,10 +100,12 @@ The PC needs a C compiler, CMake and SDL3. The board needs PlatformIO.
 
 ## control.py
 
-`source/scripts/control.py -h` lists its commands. `-r` is the PC's emulator, and without it is the board's.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. `-h` lists its commands.
 
 ```
-control.py -r regs
+control.py -r type '(+ 1 2)'
+control.py -r click 300 400 right       the System Menu
+control.py -r shot                      save the display, as shot.png
 control.py -r peek code 540 10          control memory, as microcode
 control.py -r peek a 1234 4             A memory
 ```

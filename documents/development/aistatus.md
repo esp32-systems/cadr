@@ -2,9 +2,9 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**An MIT CADR Lisp Machine, for the Olimex ESP32-P4-PC and the PC. Only the processor is done.** It runs the boot PROM as far as the disk, which there isn't yet. So it doesn't start Lisp, and shows a page of registers instead of the CADR's display.
+**An MIT CADR Lisp Machine, for the Olimex ESP32-P4-PC and the PC. On the PC it starts System 100, and Lisp, Zmacs and the menus work.** Stages 1 to 7 of `plans.md` are done. Nothing since the first processor has been run on the board : `../todo.md` lists what to try.
 
-Next is stage 5 of `plans.md`, and then the disk.
+Next are a file server over Chaosnet, and saving a band : stage 8.
 
 ## The rules
 
@@ -17,9 +17,14 @@ Next is stage 5 of `plans.md`, and then the disk.
 ## Things that would catch you out
 
 - **The memo is wrong in places, and contradicts itself.** The schematics settle it (`cadr-sources/extract/verilog/cadr.v` is made from them), with what UCADR needs. `processor.md` has each case. Don't "correct" the code from the memo.
-- A handler in `ucpu_execute.h` must do just what `test/reference.c` does. After any change : `make -j -C source/components/ucpu/test`. It takes 10 seconds.
+- A handler in `ucpu_execute.h` must do just what `test/reference.c` does. After any change : `make -j -C source/components/ucpu/test`. It takes 10 seconds. Then `make -j4 -k -C source/tests/boot test`, which is under a minute.
 - **Never take the address of `ir` or `pc` in `_Run()`.** The compiler then keeps them in memory, and it is a quarter slower.
 - `ucpu.f[n]` is functional source n. The handlers that work one out (FROM_...) leave it there.
 - Two of UCADR's instructions use functional sources that don't exist, by mistake in the original.
-- UCADR isn't loaded by the PROM yet, so `main.c` puts it in control memory itself.
+- **The instruction after a return to the main loop must see the old VMA, MD and LC.** `processor.md` has why. `UCX_STREAM` marks those that look.
+- `main.c` puts UCADR in control memory, but the PROM then loads it again from the disk.
+- The TV's interrupt is what makes Lisp's processes and the mouse go. Bit 3 of its register doesn't allow it, whatever you read.
+- Chaosnet's address register must not read 0, or Lisp stops in an error as it starts.
+- To see what Lisp is doing, `control.py type` and `shot`. `source/tests/boot/boottest.py` reads the screen as text.
+- A key sent before Lisp has started would be taken as an order to start warm, so `cadr_keyboard.c` keeps them back.
 - `-memory` is in words, not bytes.

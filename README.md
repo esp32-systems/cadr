@@ -2,7 +2,7 @@
 
 An emulator of the MIT CADR, the Lisp Machine of 1979, for the Olimex ESP32-P4-PC board and the PC. It works at the level of the microcode, so that it can run the original software.
 
-**It isn't finished : so far it is only the processor.** It runs the boot PROM, which waits for a disk that isn't there yet.
+**It starts System 100, and can be used**, on the PC. It has the display, keyboard, mouse and disk. There is no network yet, and it has still to be tried on the board.
 
 | | |
 | --- | --- |

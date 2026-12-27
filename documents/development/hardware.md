@@ -59,13 +59,12 @@ The CADR screen is **768 × 963**, one bit per pixel, bit 0 of each word
 leftmost; one bits white on black unless the control register's bit 2
 (black on white) is set; the system sets it at start-up.
 
-- **PC**: an SDL3 window at 768 × 963 (resizable; scaled to the window, by
-  whole numbers when it fits). Changed lines are copied each frame.
-- **Board**: the HDMI output is 1280 × 720 (the library's only mode,
-  Olimex's timing). 963 lines do not fit. **Decided by the owner (2026-12-27):
-  a 1024 × 1024 HDMI mode**, seen working on the board and the owner's
-  monitor with a test picture, so the whole screen is shown at 1:1. Not
-  written yet. The timing: 80 MHz pixel clock, 1248 × 1068 in all
+- **PC**: an SDL3 window of 1024 × 1024, as the board, with the screen in the
+  middle at 1:1. Only what changed is drawn.
+- **Board**: a 1024 × 1024 HDMI mode (the owner, 2026-12-27), seen working on
+  the board and the owner's monitor with a test picture, so the whole screen is
+  shown at 1:1. It is written, but the CADR's own picture hasn't been seen on
+  the board. The timing: 80 MHz pixel clock, 1248 × 1068 in all
   (60.02 Hz); across, front 32, sync 96, back 96; down, front 1,
   sync 3, back 40; horizontal polarity 1, vertical 0; 24 bits, two lanes at
   1500 Mbit/s. It reads 189 MB/s from the PSRAM, against 166 for
@@ -90,41 +89,10 @@ leftmost; one bits white on black unless the control register's bit 2
 The emulator sends the system **new keyboard** characters (source ID 1):
 a key-down code when a key is pressed and a key-up code when it is
 released; the system does all the shifting. Key codes come from the
-system's table (KBD-NEW-TABLE, stage 7).
+system's table (KBD-NEW-TABLE).
 
-The Lisp Machine keyboard has keys the PC keyboard lacks. Proposed map
-(PC key → Lisp Machine key), to be completed in stage 7:
-
-| PC key | Lisp Machine key |
-| --- | --- |
-| letters, digits, punctuation | the same |
-| Shift, Control | Shift, Control |
-| Left Alt | Meta |
-| Right Alt (AltGr) | Super |
-| Left Windows/GUI | Hyper |
-| Right Windows/GUI, Menu | Top, Greek |
-| Caps Lock | Caps Lock |
-| Backspace | Rubout |
-| Return | Return |
-| Tab | Tab |
-| Escape | Escape (Alt Mode) |
-| F1 | Terminal |
-| F2 | System |
-| F3 | Network |
-| F4 | Abort |
-| F5 | Clear Input |
-| F6 | Help |
-| F7 | Macro |
-| F8 | Call |
-| F9 | Break |
-| F10 | Resume |
-| F11 | Status |
-| F12 | End |
-| Insert | Line |
-| Delete | Clear Screen (Page) |
-| Home, End, Page Up, Page Down | Hand left, Hand right, Hand up, Hand down |
-| Pause | Hold Output |
-| Scroll Lock | Mode Lock |
+The Lisp Machine's keyboard has keys that the PC's lacks. `../usage.md` has
+the table of which is which.
 
 Escape goes to the machine, so the PC runtime does not quit on Escape (as
 in the Smalltalk project). The window's close button, or a host-only key
@@ -139,8 +107,7 @@ sending boot characters.
 
 ## Mouse
 
-Three buttons: left → head (bit 14 of 764104), middle → middle (bit 13),
-right → tail (bit 12). The system uses all three often (and clicks them
+Three buttons: left → bit 12 of 764104, middle → bit 13, right → bit 14. The system uses all three often (and clicks them
 twice), so a three-button mouse is best; the middle
 button is also Shift and the left button, or a turn of the wheel, as in
 oberon (the owner, 2026-12-27). Whether the system itself gives a meaning
@@ -150,14 +117,14 @@ the CADR screen.
 
 ## Clocks
 
-The microsecond clock and the 60 Hz TV interrupt are taken from host time,
-not from the count of microinstructions, so time keeps step with the real
-world whatever the emulator's speed. The time of day is set from the host
-clock through the network time service (stage 8), so the user is not
-asked for it at boot.
+The clocks go by the machine's own frames, 60 a second, and within one by how
+much of it has been done. So they keep step with the real world at any
+processor speed, turbo too, and a run is the same every time, which the tests
+need. With `-speed` they go as many times faster. Lisp asks for the date when
+it starts. Stage 8 is to give it that from the host.
 
 ## Sound
 
 The keyboard speaker (toggled by any access to 764110) is the beep. The PC
 plays a short tone through SDL audio; the board through its codec, as
-`c65-emulator` does. Done when everything else works.
+`c65-emulator` does. It is written, but hasn't been listened to.

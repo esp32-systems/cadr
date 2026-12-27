@@ -5,9 +5,10 @@
 #
 MCR = ../../../../build/roms/cadr
 BUILD = ../../../../build/test
-CFLAGS = -O2 -Wall -Werror -DRUNTIME -I../include -I../../cadr/include -I../../common/include
+CFLAGS = -O2 -Wall -Werror -DRUNTIME -I../include -I../../cadr/include -I../../common/include -I../../sound/include -I../../trident/include -I../../tv/include -I../../iob/include
 SOURCES = $(wildcard ../src/*.c)
-HEADERS = $(wildcard ../include/*.h *.h ../../cadr/include/*.h)
+MACHINE = ../../cadr/src/cadr_machine.c ../../trident/src/trident.c ../../tv/src/tv.c ../../iob/src/iob.c
+HEADERS = $(wildcard ../include/*.h *.h ../../cadr/include/*.h ../../t*/include/*.h ../../iob/include/*.h)
 SEEDS = 1 2 3 4
 MILLIONS = 25
 
@@ -22,9 +23,9 @@ $(addprefix compare,$(SEEDS)): compare%: $(BUILD)/comparetest
 sanitised: $(BUILD)/comparesan
 	$(BUILD)/comparesan 5 99 $(MCR)/ucadr.mcr
 
-$(BUILD)/ucputest: ucputest.c $(SOURCES) ../../cadr/src/cadr_machine.c $(HEADERS)
+$(BUILD)/ucputest: ucputest.c $(SOURCES) $(MACHINE) $(HEADERS)
 	mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -o $@ ucputest.c $(SOURCES) ../../cadr/src/cadr_machine.c
+	$(CC) $(CFLAGS) -o $@ ucputest.c $(SOURCES) $(MACHINE)
 
 $(BUILD)/comparetest: comparetest.c reference.c $(SOURCES) $(HEADERS)
 	mkdir -p $(BUILD)

@@ -48,6 +48,7 @@ typedef struct {
     uint32_t pdlPointer,pdlIndex,spcPointer;
     uint32_t dispatchConstant;
     uint32_t interruptControl;                                                      // Bits 29-26 (in place)
+    bool     isLate;                                                                // The stream goes on after the next instruction
     bool     needFetch;                                                             // The LC was written since the last fetch
     bool     pageFault;                                                             // The last memory cycle faulted
     uint32_t faultBits;                                                             // Bits 31 (write) and 30 (access) of MAP[MD]
@@ -63,6 +64,7 @@ extern REFERENCE ref;
 bool REFInitialise(void);
 void REFReset(void);
 void REFStep(void);
+void REFAdvance(void);                                                               // If the stream is to go on, now
 bool REFLoadMCR(const uint8_t *data,uint32_t size,bool toProm);
 
 uint32_t RBUSRead(uint32_t address);                                                // The test has these

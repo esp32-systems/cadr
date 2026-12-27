@@ -67,7 +67,7 @@ bool UCPUInitialise(UCRUNNER run,const int16_t *table) {
     if (ucpu.code == NULL || ucpu.words == NULL) return false;
     ucpu.nothing.go = handlers[UCH_NOTHING];
     for (int i = 0;i < UC_IMEM_SIZE;i++) UCPUDecode(ucpu.code + i,ucpu.words[i]);
-    for (int i = 0;i < UC_SLACK;i++) ucpu.code[UC_IMEM_SIZE + i].go = handlers[UCH_AROUND];
+    for (int i = 0;i < UC_SLACK;i++) { ucpu.code[UC_IMEM_SIZE + i].go = handlers[UCH_AROUND];ucpu.code[UC_IMEM_SIZE + i].x = UCX_STREAM; }
     ucpu.isPromOn = false;
     UCPUReset();
     return true;
@@ -76,7 +76,7 @@ bool UCPUInitialise(UCRUNNER run,const int16_t *table) {
 void UCPUReset(void) {
     UCPUShowProm(true);
     ucpu.isHalted = false;ucpu.wrongWord = 1;
-    ucpu.faultBits = ucpu.interruptControl = ucpu.spcPointer = 0;
+    ucpu.faultBits = ucpu.interruptControl = ucpu.spcPointer = ucpu.isLate = 0;
     UCPUStart(0);
 }
 
@@ -234,6 +234,19 @@ static int _DecodeDispatch(uint64_t ir,MICROOP *op) {
 }
 
 /**
+ * @brief      Does it matter to this one if the instruction stream has gone on already ? The stream does that at the end of the
+ *             instruction after a return to the main loop. Nearly always it makes no difference, so it is done with the return.
+ */
+static bool _SeesStream(uint64_t ir) {
+    const uint32_t kind = F(44,43);
+    if (F(11,10) == 3 || BIT(42)) return true;
+    if (BIT(31) && F(30,26) >= 010 && F(30,26) <= 013) return true;
+    if (kind == 1) return BIT(9) || (BIT(5) && F(2,0) >= 4 && F(2,0) <= 6);         // Another return, and faults
+    if (kind == 2) return true;                                                     // (What it does is in the dispatch memory)
+    return !BIT(25) && (F(23,19) == 1 || F(23,19) == 2 || F(23,19) >= 020);
+}
+
+/**
  * @brief      Decode one.
  */
 void UCPUDecode(MICROOP *op,uint64_t ir) {
@@ -244,6 +257,7 @@ void UCPUDecode(MICROOP *op,uint64_t ir) {
     if (kind == 0 || kind == 3) { if (F(11,10) == 0 || (F(11,10) == 3 && kind == 3)) h = _DecodeResult(ir,op); }
     else h = (kind == 1) ? _DecodeJump(ir,op) : _DecodeDispatch(ir,op);
 
+    if (_SeesStream(ir)) op->x |= UCX_STREAM;
     int from = UCH_SLOW;                                                            // Does its M source need work ?
     if (!BIT(31)) op->m = AT_M(F(30,26));
     else {

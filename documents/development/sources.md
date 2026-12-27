@@ -35,8 +35,8 @@ byte for byte, as those of the 21st.
 From `https://tumbleweed.nu/system-100-0-release/` (`getroms.py`
 fetches from there). System 100 is the restored System 99.32 from MIT's
 last CADR backup tape (TID/671), with typos fixed; microcode version 323.
-**Licence: GNU Affero GPL v3** (README, "License Change"), so the disk image
-and sources may be redistributed.
+**Licence:** its README says it is the GNU Affero GPL v3. See Redistribution,
+below, for what that does and doesn't settle.
 
 | File | What |
 | --- | --- |
@@ -68,12 +68,29 @@ From `http://www.unlambda.com/cadr/` and `http://www.unlambda.com/mit/`.
 
 ## Redistribution
 
-- MIT CADR software (System 78 and the microcode): 3-clause BSD (`unlambda/mit/LICENSE`).
-- System 100 and its disk image: AGPL v3. The disk image may be copied into the
-  runtime storage and, if wanted, into the repository; the AGPL applies to it,
-  not to the emulator, which only runs it as data.
-- usim, chaosd, the Verilog model: BSD, but **not copied** (project rule).
-- The scanned documents: kept outside the tree.
+What the files themselves say, read on 27th December 2026. This isn't a lawyer's opinion.
+
+**MIT's own release (`unlambda/mit/LICENSE`).** A BSD licence with three clauses, "Copyright (c) 1980, Massachusetts Institute of Technology". The README beside it says that Tom Knight got MIT's permission. It is for four backup tapes of October 1981, with the sources of System 46. **So MIT did release the CADR's software, but what the licence comes with is that version**, which isn't the one used here. No licence was found beside the System 78 disk image.
+
+**System 100 (`lm3/system-100-0-release/README`).** "Everything is now licensed under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version." That is what the LM-3 project says. It doesn't say who gave it the right to. System 100 is MIT's System 99.32, of 1984, with mistakes put right.
+
+**The notices in System 100's sources** aren't all MIT's :
+
+| Whose | Files |
+| --- | --- |
+| MIT, 1980 to 1984 | About 160 |
+| Lisp Machine Incorporated, 1983 and 1984 | `io/format-macro.lisp`, and in `tape/` : `ddoc.text`, `fdump.lisp`, `fdump-def.lisp`, `fdump-r.lisp`, `tm.lisp`, `tmdefs.lisp`, `new/mtdefs.lisp`, `new/mtrqb.lisp`, `new/mtstr.lisp`, `new/tmunit.lisp`, `new/weunit.lisp` |
+| Symbolics, 1981 and 1982 | `cc/ccwhy.lisp`, `io/stream.lisp`, `io/unibus.lisp`, `io1/serial.lisp`, `doc/nes.text` |
+| Others | Glenn Burke with MIT, Cliff Lasser, and Devon McCullough ("all rights reserved") |
+
+Nothing was found from Symbolics or LMI that agrees to the AGPL. Some of those files, such as `io/stream.lisp`, are part of the system on the disk.
+
+**So** :
+
+- The software can be had from the LM-3 project, which has published it, and `getroms.py` gets it from there.
+- None of it is in this repository or in what is built from it. The owner has to decide whether it ever is.
+- usim, chaosd and the Verilog model are BSD, but **aren't copied** (a rule of the project).
+- The scanned documents are kept outside the tree.
 
 ## OCR (`ocr/`)
 

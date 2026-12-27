@@ -125,7 +125,7 @@ satisfies both.
 | Bit | |
 | --- | --- |
 | 2 | Black on white: 1 = one bits are black (`shwarm.lisp`, BLACK-ON-WHITE) |
-| 3 | Interrupt enable (assumed; to be confirmed from the TV print or by watching what the system writes) |
+| 3 | Thought to enable the interrupt, but the system never sets it, and needs the interrupt (seen running, 27 December 2026). So the emulator interrupts whatever it is |
 | 4 | Vertical retrace interrupt flag: set 60 times a second, cleared by writing it 0 (`uc-interrupt.lisp`, INTRX0) |
 
 The 60 Hz interrupt is the microcode's clock: it polls the mouse, counts
@@ -151,13 +151,14 @@ sent, a reset code with bit 9). The emulator sends **new keyboard** codes
 from host key presses and releases. The key code table (which key is which
 code) is the system's KBD-NEW-TABLE; its source file is not in the System
 100 tree (only uses of it are), so in stage 7 it is read from the running
-band or from the keyboard firmware listing `io1/ukbd.lisp`.
+band or from the keyboard firmware listing `io1/ukbd.lisp`. (Done: the
+table is in `source/components/cadr/src/cadr_keyboard.c`.)
 
 **Mouse**
 
 | Address | |
 | --- | --- |
-| 764104 read | Bits 11–0 Y position, 12 tail (right) button, 13 middle, 14 head (left); clears CSR bit 4 |
+| 764104 read | Bits 11–0 Y position, 12 left button, 13 middle, 14 right; clears CSR bit 4. (Seen running: bit 12 arrives in Lisp as the left one, `#/MOUSE-1-1`. The page said the reverse until 27 December 2026.) |
 | 764106 read | Bits 11–0 X position (only differences matter) |
 
 The microcode polls these on the 60 Hz interrupt (`uc-track-mouse.lisp`).
@@ -190,7 +191,7 @@ functional interface: packets the system sends are passed to a built-in
 file and time server (or a host link), and replies are put in the receive
 buffer. Registers: 764140 CSR (bit 15 receive done, 7 transmit done, 4/5
 interrupt enables, 3 clear receiver, 13 reset), 764142 read: this host's
-address (write: next transmit word), 764144 read: next receive word,
+address (3050, MIT-LISPM-1 in System 100's table of hosts: with 0, Lisp stops in an error as it starts) (write: next transmit word), 764144 read: next receive word,
 764146 read: receive bit count, 764152 read: start transmission. Until
 stage 8, the interface reports "transmit done" and never receives, so the
 system runs without a network.

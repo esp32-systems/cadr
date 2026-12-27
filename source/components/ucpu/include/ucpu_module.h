@@ -71,8 +71,10 @@ typedef struct {
     int16_t  last;                                                                  // After getting an M source that needs work
     uint16_t a,m;                                                                   // Sources
     uint16_t d,d2;                                                                  // Destinations, or a target
-    uint16_t x;                                                                     // Rotation (4-0), mask's shift (9-5)
+    uint16_t x;                                                                     // Rotation (4-0), mask's shift (9-5), UCX_STREAM
 } MICROOP;
+
+#define UCX_STREAM      (0x8000)                                                    // It uses the VMA, MD, LC or map, or may return
 
 //
 //      The state. What is used most is first, where it is quickest to reach.
@@ -83,6 +85,7 @@ typedef struct {
     uint32_t lc;                                                                    // Location counter : bytes
     uint32_t interruptControl;                                                      // UC_IC_...
     uint32_t faultBits;                                                             // Why the last memory cycle wasn't done, or 0
+    uint32_t isLate;                                                                // The stream is to go on after the next one
     uint32_t wrongWord;                                                             // The LC was written since the last fetch
     MICROOP *code;                                                                  // Control memory, decoded, with the PROM over it
     MICROOP *ir;                                                                    // To be done next. It has been fetched

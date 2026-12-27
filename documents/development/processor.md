@@ -240,6 +240,12 @@ control bit 29).
   VMA ← unadvanced LC / 4 and a read starts; otherwise the return address
   is altered by forcing bit 1 to 1, skipping the two instructions that
   would have handled the fetch.
+  **"In the next cycle" matters.** The instruction after the RETURN is still
+  done, and has to find VMA, MD and the LC as they were. UCADR has some that
+  look, such as `(M-T) ADD VMA 1` at 5753. When the emulator advanced with the
+  RETURN itself, that one got the wrong number, and Lisp stopped as soon as
+  the System Menu was called (27 December 2026). Where the RETURN goes is
+  still decided at once.
 - DISPATCH with IR<24> set advances the stream the same way, without
   altering the return address; the microcode tests need-fetch (LC source
   bit 31) itself.

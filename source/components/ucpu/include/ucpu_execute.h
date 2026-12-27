@@ -123,11 +123,17 @@ static inline __attribute__((always_inline)) bool _Advance(UCPU *c) {
 
 /**
  * @brief      Where a RETURN goes. If it is to the main loop, and the next macroinstruction is already here,
- *             that is two further on.
+ *             that is two further on. The stream goes on at the end of the next instruction, but if that one
+ *             can't tell, it is done now.
+ *
+ * @param[in]  next  The next instruction, or NULL if it isn't to be done
  */
-static inline __attribute__((always_inline)) uint32_t _ReturnTo(UCPU *c) {
+static inline __attribute__((always_inline)) uint32_t _ReturnTo(UCPU *c,const MICROOP *next) {
     uint32_t v = _Pop(c);
-    if ((v & UC_SPC_MACRO) && !_Advance(c)) v |= 2;
+    if (v & UC_SPC_MACRO) {
+        if (next != NULL && (next->x & UCX_STREAM)) { c->isLate = 1;if (!_NeedsFetch(c)) v |= 2; }
+        else if (!_Advance(c)) v |= 2;
+    }
     return v & (UC_IMEM_SIZE-1);
 }
 
@@ -314,9 +320,9 @@ static __attribute__((noinline)) int KEEPINRAM(_DoSlowly)(UCPU *c,const MICROOP 
         const uint32_t transfer = (entry >> 15) & 3;                                // 0 jump, 1 call, 2 return, 3 none
         skip = (entry >> 14) & 1;
         if (transfer == 1) _Push(c,(skip ? own : next + 1) & (UC_IMEM_SIZE-1));
-        if (transfer != 3) c->pc = c->code + ((transfer == 2) ? _ReturnTo(c) : (entry & (UC_IMEM_SIZE-1)));
+        if (transfer != 3) c->pc = c->code + ((transfer == 2) ? _ReturnTo(c,skip ? NULL : c->ir) : (entry & (UC_IMEM_SIZE-1)));
     }
-    if (isReturn) c->pc = c->code + _ReturnTo(c);
+    if (isReturn) c->pc = c->code + _ReturnTo(c,skip ? NULL : c->ir);
     return skip;
 }
 
@@ -386,13 +392,19 @@ static __attribute__((noinline,noclone)) void KEEPINRAM(_Run)(int count,int16_t 
     NEXT;
 
 BASE:                                                                               // (The compiler may put some before it.)
+LATE:                                                                               // The one after a return, that sees the stream
+    op = ir;ir = pc++;left--;
 SLOW:
     SAVE();
     {
+        const bool wasLate = c->isLate != 0;
+        c->isLate = 0;
         const int skip = _DoSlowly(c,op);
+        if (wasLate) _Advance(c);
         LOAD();
         AFTER_WRITE();
         if (c->isHalted) { count -= left;left = 0; }                                // Stop, but count what was done
+        if (c->isLate) goto LATE;
         if (skip) SKIP_TO(pc);
     }
     NEXT;
@@ -404,7 +416,8 @@ AROUND:                                                                         
     if (pc > code + UC_IMEM_SIZE) pc -= UC_IMEM_SIZE;
     GO(op->go);
 POPJ:
-    pc = code + _ReturnTo(c);
+    if (__builtin_expect(ir->x & UCX_STREAM,0) && (c->spc[c->spcPointer] & UC_SPC_MACRO)) goto SLOW;
+    pc = code + _ReturnTo(c,NULL);
     GO(op->then);
 POPJ_IF_PLAIN:
     if (c->spc[c->spcPointer] & UC_SPC_MACRO) goto SLOW;
@@ -528,8 +541,11 @@ JUMP:           pc = code + op->d;NEXT;
 JUMP_N:         SKIP_TO(code + op->d);
 CALL:           _Push(c,(uint32_t)(pc - code) & (UC_IMEM_SIZE-1));pc = code + op->d;NEXT;
 CALL_N:         _Push(c,(uint32_t)(pc - code - 1) & (UC_IMEM_SIZE-1));SKIP_TO(code + op->d);
-RETURN:         pc = code + _ReturnTo(c);NEXT;
-RETURN_N:       SKIP_TO(code + _ReturnTo(c));
+RETURN:
+    pc = code + _ReturnTo(c,ir);
+    if (__builtin_expect(c->isLate,0)) goto LATE;
+    NEXT;
+RETURN_N:       SKIP_TO(code + _ReturnTo(c,NULL));
 
     CONDITION(BIT,(UC_ROTATE(m,op->x) & 1) != 0)
     CONDITION(LESS,(int32_t)m < (int32_t)a)
@@ -565,10 +581,12 @@ DISPATCHED:
             case 3:
                 _Push(c,(op->d2 & UCD_OWN) ? UCPUAddress(op) : (uint32_t)(pc - code - 1) & (UC_IMEM_SIZE-1));
                 SKIP_TO(target);
-            case 4: pc = code + _ReturnTo(c);NEXT;
-            case 5: SKIP_TO(code + _ReturnTo(c));
-            case 6: if (op->d2 & UCD_POPJ) pc = code + _ReturnTo(c);NEXT;           // It falls through
-            default: if (op->d2 & UCD_POPJ) pc = code + _ReturnTo(c);SKIP_TO(pc);
+            case 4: goto RETURN;
+            case 5: goto RETURN_N;
+            case 6: if (op->d2 & UCD_POPJ) goto RETURN;                             // It falls through
+                    NEXT;
+            default: if (op->d2 & UCD_POPJ) goto RETURN_N;
+                    SKIP_TO(pc);
         }
     }
 
@@ -576,6 +594,7 @@ PROM_CHANGED:                                                                   
     if (ir >= code && ir < code + UC_PROM_OVER) ir = UCPUChangeNext(ir,(uint32_t)(ir - code),0);
     UCPUShowProm(c->isPromWanted);
     if (c->isHalted) { count -= left;left = 0; }
+    if (c->isLate) goto LATE;
     NEXT;
 
 STOP:                                                                               // op is the next, and hasn't been done

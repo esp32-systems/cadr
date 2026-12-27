@@ -41,6 +41,8 @@ def Save(target,data,sha):
     if hashlib.sha256(data).hexdigest() != sha: sys.exit(os.path.basename(target) + " isn't the right one, so it hasn't been kept")
     with open(target,"wb") as f: f.write(data)
 
+for w in sys.argv[1:]:
+    if w.startswith("-") and w != "-disk": sys.exit("getroms.py [-disk] [directory]     fetches the microcode, and the disk")
 words = [ w for w in sys.argv[1:] if w != "-disk" ]
 target = words[0] if words else TARGET
 os.makedirs(target,exist_ok = True)

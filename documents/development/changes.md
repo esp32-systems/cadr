@@ -2,6 +2,13 @@
 
 ## Not released yet
 
+- 27th December 2026 : **it starts Lisp.** System 100 starts from its disk, and can be typed at. It has the disk, the display, the keyboard, the mouse and the clocks.
+- The display is 1024 x 1024, with all of the CADR's 768 x 963 in the middle, dot for dot.
+- The mouse's middle button is also Shift and the left button, or a turn of the wheel.
+- A menu, on Print Screen : cold and warm boot, the disk, the colours, turbo and the speed. What is chosen is kept in `cadr.cfg`.
+- `control.py` can type, point, click, start with another disk, and save the screen.
+- The instruction after a return to the main loop sees VMA, MD and the LC as they were. The System Menu stopped the machine before.
+- `-disk`, `-turbo`, `-type` and `-panel`. Main memory is 2M words if `-memory` isn't given, and was 1M.
 - 26th December 2026 : **the processor is about nine times quicker on the PC**, in its test's loop : 684 million microinstructions a second, from 75. It should be five or more times quicker on the board, where it hasn't been tried. Each microinstruction is decoded once, when it is written.
 - DISPATCH pushes its own address when N is set, and not when it isn't. When it falls through with N, the next instruction is skipped. It tests map bits 18 and 19, not 14 and 15.
 - The right half of the word is taken from the macroinstruction stream.

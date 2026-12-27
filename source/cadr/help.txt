@@ -1,5 +1,9 @@
-  -memory <words>     main memory (default 1048576 ; a multiple of 16384)
+  -disk <file>        the disk, on the storage : .img. - is none
+  -memory <words>     main memory (default 2097152 ; a multiple of 16384)
+  -turbo              the processor as fast as there is time for
   -speed <n>          run at n times the speed, 1-16 ; 0 is flat out
+  -type <text>        type this when Lisp has started ; \n is Return
+  -panel              show the processor's registers, and not the screen
   -frames <n>         run for n frames, then close
   -trace <n>          log the first n microinstructions
   -screenshot <file>  save the display (PPM) when it closes

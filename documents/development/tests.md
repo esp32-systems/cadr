@@ -4,7 +4,7 @@
 
 | | What | Against |
 | --- | --- | --- |
-| `ucputest` | 99 checks : small programs for each kind of instruction, the instruction stream, page faults and dispatches | What the documents say |
+| `ucputest` | 101 checks : small programs for each kind of instruction, the instruction stream, page faults and dispatches | What the documents say |
 | | The microcode's own MPY and DIV, 4,000 pairs | C |
 | | The PROM, to its first use of the disk | 505,079 instructions, as the first core took |
 | `comparetest` | 25 million random instructions, with 4 different seeds | `reference.c`, a plain core. Everything in the two is compared |
@@ -13,6 +13,21 @@
 To look for rarer things : `make -j -C source/components/ucpu/test SEEDS="11 12 13 14" MILLIONS=500`. When it finds something, build `comparetest.c` with `-DONE_BY_ONE=1`, which stops at the very instruction.
 
 **What they can't find** is a mistake that both cores have, as one person read the documents for both.
+
+## Lisp itself
+
+`make -j4 -k -C source/tests/boot test` starts Lisp four times, and takes under a minute. It types, and reads the answers from the screen's dots, having learnt the font first. It needs the disk.
+
+| | What |
+| --- | --- |
+| `lisp` | 14 checks : big numbers, a function, compiling, floating point, ratios, strings, sorting, arrays, flavors, the error handler, the time |
+| `windows` | 7 : Zmacs, typing in it and two of its commands, the pointer going where it is put, and the System Menu |
+| `boots` | 2 : a variable is still there after a warm boot, and isn't after a cold one |
+| `repeat` | Two runs leave the same picture and count |
+
+`make -C source/components/trident/test test` (23 checks) and the same in `iob` (21) test those by themselves.
+
+## Others
 
 `source/tests/testdisplay` and `source/tests/speed` are programs for the PC and the board : a test picture, and how fast the processor is.
 

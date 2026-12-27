@@ -14,4 +14,5 @@
 #include "common_module.h"
 
 void CTLUpdate(void);                                                               // Do any commands that have come.
+const char *CTLStartWanted(void);                                                   // A disk to start with, or NULL
 void CTLSetWaiting(bool on);                                                        // There is no machine yet : only files, and pictures

@@ -32,9 +32,22 @@
 //      REGS                        OK <name>:<value>, ... : the processor's
 //      SETREG <reg> <value>        Q VMA MD LC PC PDLP PDLI, or Mnn or Annnn (octal)
 //      MEMORY <what> <address> <n> OK <data> : up to 1024 words, low byte first. What is A, M, P (PDL), S (SPC),
-//                                  D (dispatch), 1 or 2 (the maps), B (the bus) or I (control memory, 2 words each)
+//                                  D (dispatch), 1 or 2 (the maps), B (the bus), V (Lisp's) or I (control memory, 2 words each)
 //      POKE <address> <data>       Words, on the bus
-//      RESET                       Start again, from the PROM
+//      RESET                       Turn it off and on : a cold boot
+//      WARM                        A warm boot : what is in the memory stays
+//      TYPE <text>                 OK <n> : type it, and how many are left to type. With nothing, only that
+//      MOUSE <dx> <dy> [<buttons>] Move it, right and down, with buttons held : 1 left, 2 right, 4 middle
+//                                  A fourth number turns its wheel that many clicks
+//      POINT <x> <y> [<buttons>]   The same, to a place in the machine's picture, from the top left
+//      WHERE                       OK <x> <y> <width> <height> : the pointer, and the picture's size
+//      BITS <line> <n>             OK <data> : lines of the machine's picture, a bit for each dot, the lowest on the left
+//      DISK 0 [<name>]             OK <name> : what is in, or put one in, or - for none
+//      BUSY                        OK <n> : 1 if something is still to be written on it, 2 if that went wrong
+//      START <name>                Put this disk in, and restart
+//      SET COLOURS [<n>]           OK <n>
+//      MENU                        OK <row> <text> : what the menu shows, if it is open
+//      TURBO [<n>]                 OK <n> : the processor's, 0 or 1
 //      PAUSE, RESUME               Stop and start it
 //      RUN <frames>                Run that many frames, then pause
 //      SPEED [n]                   OK <n> : times real speed, 0 flat out
@@ -43,20 +56,25 @@
 //                                  4 ready. <in> 0 pretends that the cable is out, 1 in
 //      REPORT <type> <id> <data>   Pretend that a USB device sent this : D (its descriptor), G
 //                                  (a pad), U (unplugged) or M (mouse). id is its VID and PID
-//      STATS                       OK <us> <cycles> <us busy> <frames> <free memory> <us in a frame>
+//      STATS                       OK <us> <cycles> <us busy> <frames> <drawn> <free memory> <us in a frame>
 //      TASKS                       OK <name>:<core>:<us>, ... since the last TASKS (the board)
 //      LINE <y>                    OK <count><colour>... : a line of the display (720), count 3
 //                                  digits, colour 6 (red, green, blue) ; or = as the one above
 //
 
 #include <string.h>
+#include <strings.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include "control_module.h"
 #include "hid_module.h"
 #include "hid_module_local.h"
 #include "cadr_module.h"
+#include "iob_module.h"
+#include "tv_module.h"
 #include "network_module.h"
+#include "../../../cadr/input.h"
+#include "../../../cadr/menu.h"
 #include "keyboard_module.h"
 #include "storage_module.h"
 #include "display_module.h"
@@ -64,7 +82,7 @@
 #define VERSION         (1)
 #define MAX_REPORT      (512)                                                       // and a USB report
 #define MAX_DATA        (4096)                                                      // Bytes a command or reply carries
-#define LINE_SIZE       (DSP_WIDTH * 9 + 64)                                        // (A LINE, with every pixel different)
+#define LINE_SIZE       (DSP_MOST_WIDTH * 9 + 64)                                        // (A LINE, with every pixel different)
 #define TIMEOUT_MS      (10000)                                                     // Silence : the log comes back.
 #define TIME_SLICE_MS   (20)                                                        // Longest CTLUpdate() runs for
 
@@ -81,7 +99,7 @@ static uint32_t lastCommand;
 //
 // *******************************************************************************************
 
-static char *arguments[4];
+static char *arguments[5];
 static int argumentCount;
 
 static int _Digit(char c) {
@@ -301,6 +319,7 @@ static uint32_t _GetWord(char what,uint32_t address) {
         case 'D': return ucpu.dmem[address % UC_DMEM_SIZE];
         case '1': return ucpu.l1map[address % UC_L1MAP_SIZE];
         case '2': return ucpu.l2map[address % UC_L2MAP_SIZE];
+        case 'V': MCHPeekVirtual(address,&address);return address;
         case 'I': return UCPUGetWord(ucpu.code + address / 2 % UC_IMEM_SIZE) >> ((address & 1) * 32);
     }
     address &= MCH_ADDRESS_MASK;                                                    // Not the devices : reading one can alter it
@@ -311,7 +330,7 @@ static void _Memory(void) {
     uint32_t address,count;
     if (argumentCount < 4 || !_Number(2,&address) || !_Number(3,&count) || count > MAX_DATA / 4) { _Error("arguments",0);return; }
     const char what = toupper(arguments[1][0]);
-    if (strchr("AMPSD12IB",what) == NULL) { _Error("which memory",0);return; }
+    if (strchr("AMPSD12IBV",what) == NULL) { _Error("which memory",0);return; }
     for (uint32_t i = 0;i < count;i++) {
         const uint32_t w = _GetWord(what,address + i);
         for (int b = 0;b < 4;b++) data[i * 4 + b] = w >> (b * 8);
@@ -364,6 +383,88 @@ static void _Profile(void) {
     #endif
 }
 
+static void _Buttons(int n) {                                                       // As they are sent, to the machine's
+    uint32_t bits;
+    if (!_Number(n,&bits)) return;
+    INPHoldButtons(((bits & 1) ? IOB_LEFT : 0) | ((bits & 2) ? IOB_RIGHT : 0) | ((bits & 4) ? IOB_MIDDLE : 0));
+}
+
+static void _Mouse(void) {
+    uint32_t x,y,wheel;
+    if (!_Number(1,&x) || !_Number(2,&y)) { _Error("arguments",0);return; }
+    KEYMoveMouse((int16_t)x,(int16_t)y);_Buttons(3);
+    if (_Number(4,&wheel)) INPTurnWheel((int16_t)wheel);
+    _Reply("OK");
+}
+
+static void _Point(void) {
+    uint32_t x,y;
+    if (!_Number(1,&x) || !_Number(2,&y)) { _Error("arguments",0);return; }
+    KEYPlaceMouse(x,y);_Buttons(3);
+    _Reply("OK");
+}
+
+static void _Where(void) {
+    int x,y;
+    if (!KEYGetPointer(&x,&y)) x = y = 0;
+    _Reply("OK");_AddText(" %X",x);_AddText(" %X",y);_AddText(" %X",TV_WIDTH);_AddText(" %X",TV_HEIGHT);
+}
+
+static void _Disk(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    if (argumentCount > 2 && (!_Name(2,name) || !DSKInsert((strcmp(name,"-") == 0) ? "" : name))) { _Error("open",0);return; }
+    _Reply("OK ");_AddHex((const uint8_t *)DSKWhere(),strlen(DSKWhere()));
+}
+
+static void _Set(void) {
+    uint32_t n;
+    if (argumentCount < 2 || strcasecmp(arguments[1],"COLOURS") != 0) { _Error("setting",0);return; }
+    if (_Number(2,&n)) { if (n >= COLOURS) { _Error("it can't be that",0);return; } VIDSetColours(n); }
+    _Reply("OK");_AddText(" %X",VIDGetColours());
+}
+
+/**
+ * @brief      A part of the CADR's picture, a bit for each dot, so a script can read what it says.
+ */
+static void _Bits(void) {
+    uint32_t y,count;
+    if (!_Number(1,&y) || !_Number(2,&count) || y >= TV_HEIGHT || count > TV_HEIGHT - y || count * TV_LINE * 4 > MAX_DATA) { _Error("arguments",0);return; }
+    for (uint32_t i = 0;i < count * TV_LINE;i++) for (int b = 0;b < 4;b++) data[i * 4 + b] = tvMemory[y * TV_LINE + i] >> (b * 8);
+    _Reply("OK ");_AddHex(data,count * TV_LINE * 4);
+}
+
+static bool startWanted = false;
+static char startName[FS_MAXFILENAMESIZE+1];
+const char *CTLStartWanted(void) { const bool was = startWanted;startWanted = false;return was ? startName : NULL; }
+
+static void _Start(void) {
+    if (!_Name(1,startName)) { _Error("name",0);return; }
+    startWanted = true;_Reply("OK");
+}
+
+static void _Type(void) {
+    if (argumentCount > 1) {
+        int count = _Bytes(1,data,MAX_DATA - 1);
+        if (count < 0) { _Error("arguments",0);return; }
+        data[count] = '\0';
+        KEYType((char *)data);
+    }
+    _Reply("OK");_AddText(" %X",KEYTypingLeft());
+}
+
+static void _Menu(void) {
+    const char *text;
+    const int row = MENText(&text);
+    _Reply("OK");
+    if (row >= 0) { _AddText(" %X ",row);_AddHex((const uint8_t *)text,strlen(text)); }
+}
+
+static void _Turbo(void) {
+    uint32_t n;
+    if (_Number(1,&n)) MCHSetTurbo(n != 0);
+    _Reply("OK");_AddText(" %X",MCHGetTurbo());
+}
+
 static void _Network(void) {
     uint32_t in;
     if (_Number(1,&in)) NETPretendCable(in != 0);
@@ -389,12 +490,12 @@ static void _Run(void) {
     _Reply("OK");
 }
 
-static void _Reset(void) { MCHReset();_Reply("OK"); }
+static void _Reset(void) { INPRestart();_Reply("OK"); }
 
 static void _Statistics(void) {
     const MCHSTATISTICS *s = MCHGetStatistics();
-    snprintf(reply,LINE_SIZE,"OK %llX %llX %llX %X %X %X",(unsigned long long)COMClockMicroseconds(),
-             (unsigned long long)s->cycles,(unsigned long long)s->busy,(unsigned)s->frames,
+    snprintf(reply,LINE_SIZE,"OK %llX %llX %llX %X %X %X %X",(unsigned long long)COMClockMicroseconds(),
+             (unsigned long long)s->cycles,(unsigned long long)s->busy,(unsigned)s->frames,(unsigned)s->drawn,
              (unsigned)COMGetFreeSystemMemory(),MCH_FRAME_US);
 }
 
@@ -440,7 +541,7 @@ static void _Line(void) {
 static void _Execute(void) {
     argumentCount = 0;                                                              // Split into words.
     char *p = command;
-    while (*p != '\0' && argumentCount < 4) {
+    while (*p != '\0' && argumentCount < (int)(sizeof(arguments) / sizeof(arguments[0]))) {
         while (*p == ' ') p++;
         if (*p == '\0') break;
         arguments[argumentCount++] = p;
@@ -477,7 +578,19 @@ static void _Execute(void) {
     else if (strcmp(word,"MEMORY") == 0) _Memory();
     else if (strcmp(word,"POKE") == 0) _Poke();
     else if (strcmp(word,"RESET") == 0) _Reset();
-    else if (strcmp(word,"PAUSE") == 0) { MCHPause(true);_Reply("OK"); }
+    else if (strcmp(word,"PAUSE") == 0) { MCHPause(true);MCHDrawNextFrame();_Reply("OK"); }
+    else if (strcmp(word,"WARM") == 0) { INPWarmBoot();_Reply("OK"); }
+    else if (strcmp(word,"TURBO") == 0) _Turbo();
+    else if (strcmp(word,"TYPE") == 0) _Type();
+    else if (strcmp(word,"MOUSE") == 0) _Mouse();
+    else if (strcmp(word,"POINT") == 0) _Point();
+    else if (strcmp(word,"WHERE") == 0) _Where();
+    else if (strcmp(word,"DISK") == 0) _Disk();
+    else if (strcmp(word,"BUSY") == 0) { _Reply("OK");_AddText(" %X",(DSKIsBusy() ? 1 : 0) | (DSKHasFailed() ? 2 : 0)); }
+    else if (strcmp(word,"SET") == 0) _Set();
+    else if (strcmp(word,"BITS") == 0) _Bits();
+    else if (strcmp(word,"START") == 0) _Start();
+    else if (strcmp(word,"MENU") == 0) _Menu();
     else if (strcmp(word,"RESUME") == 0) { MCHPause(false);_Reply("OK"); }
     else if (strcmp(word,"RUN") == 0) _Run();
     else if (strcmp(word,"SPEED") == 0) _Speed();

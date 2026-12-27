@@ -25,6 +25,14 @@ void COMPrint(char *format,...) {                                               
     va_list a;va_start(a,format);vprintf(format,a);va_end(a);printf("\n");
 }
 
+//
+//      What the machine needs, but the processor doesn't.
+//
+void SNDBeep(int frequency,int ms) { }
+bool DSKInitialise(void) { return true; }
+bool DSKMove(uint32_t block,uint32_t *page,bool isWrite) { return false; }
+void KEYReset(void) { }
+
 static int failures = 0,checks = 0;
 
 static void Check(const char *what,uint32_t got,uint32_t expected) {
@@ -328,6 +336,21 @@ static void TestMainLoop(void) {                                                
     Check("The LC after two",ucpu.lc,0x44);
 }
 
+static void TestDelaySlot(void) {                                                   // The one after a return to it sees things as they were
+    uint64_t code[] = {
+        Alu(M_DEST(2,0),0,0,0,0,1,0),Alu(M_DEST(1,0),3,0,1,0,1,0),                  // 1000 halfword mode ; LC <- M1
+        Alu(M_DEST(020,0),3,0,3,0,1,0),Alu(M_DEST(015,0),3,0,2,0,1,0),              // 1002 VMA <- M3 ; push the main loop
+        Jump(0,1,0,0,0,ALWAYS,0,0),                                                 // 1004 return to it
+        Alu(M_DEST(0,6),3,0,FSRC(010),0,1,0),                                       // 1005 M6 <- VMA, before the stream goes on
+        HALT,0,
+        Alu(M_DEST(0,7),3,0,FSRC(010),0,1,0),                                       // 1010 M7 <- VMA, after it has
+        HALT,0 };
+    Program(01000,code,sizeof(code)/sizeof(code[0]));
+    SetM(1,0x200);SetM(2,(1 << 14) | 01010);SetM(3,0123);Run(01000);
+    Check("After a return, the next sees the old VMA",ucpu.m[6],0123);
+    Check("and the one after it, the stream's",ucpu.m[7],0x80);
+}
+
 static void TestFaults(void) {
     uint64_t code[] = { Alu(M_DEST(020,0),3,0,1,0,1,0),Alu(M_DEST(032,0),3,0,2,0,1,0),   // VMA <- M1 ; MD <- M2, start write
                         Jump(01004,0,0,1,0,4,0,0),HALT,Alu(M_DEST(0,3),3,0,FSRC(011),0,1,0),HALT,0 };
@@ -413,18 +436,27 @@ static void TestArithmetic(const char *mcr) {
 //
 // *******************************************************************************************
 
+#define PROM_LENGTH     (505079)                                                    // Instructions, as the first core took
+
+static uint32_t Physical(void) {                                                    // Where the VMA is
+    const uint32_t va = ucpu.f[UCF_VMA] & 0xFFFFFF;
+    const uint32_t entry = ucpu.l2map[(ucpu.l1map[va >> 13] << 5) | ((va >> 8) & 0x1F)];
+    return ((entry & 0x3FFF) << 8) | (va & 0xFF);
+}
+
 static void TestProm(const char *mcr) {
     uint32_t size;
     uint8_t *data = ReadFile(mcr,&size);
     if (data == NULL || !UCPULoadMCR(data,size,true)) { failures++;printf("FAIL : cannot load %s\n",mcr);return; }
     free(data);
     for (int i = 0;i < UC_IMEM_SIZE;i++) UCPUWriteCode(i,0);
-    MCHReset();
+    MCHReset(true);
     const uint64_t from = ucpu.cycles;
-    while (ucpu.cycles - from < 20000000 && !ucpu.isHalted && (MCHGetLastDevice() < 017377774 || MCHGetLastDevice() > 017377777)) UCPURun(1);
-    printf("PROM : %u instructions, at %o, halted %d, first disk access at %08o\n",(unsigned)(ucpu.cycles - from),UCPUAddress(ucpu.ir),ucpu.isHalted,MCHGetLastDevice());
+    uint32_t address = 0;
+    while (ucpu.cycles - from < 20000000 && !ucpu.isHalted && (address < MCH_DISK || address >= MCH_UNIBUS)) { UCPURun(1);address = Physical(); }
+    printf("PROM : %u instructions, at %o, halted %d, first disk access at %08o\n",(unsigned)(ucpu.cycles - from),UCPUAddress(ucpu.ir),ucpu.isHalted,address);
     checks++;
-    if (MCHGetLastDevice() < 017377774 || MCHGetLastDevice() > 017377777) { failures++;printf("FAIL : the PROM did not reach the disk\n"); }
+    if (address < MCH_DISK || address >= MCH_UNIBUS || ucpu.cycles - from != PROM_LENGTH) { failures++;printf("FAIL : the PROM did not reach the disk when it should\n"); }
 }
 
 // *******************************************************************************************
@@ -453,7 +485,7 @@ static void Speed(void) {
 int main(int argc,char *argv[]) {
     if (!MCHInitialise(1024*1024)) { printf("No memory\n");return 1; }
     TestAlu();TestByte();TestJump();TestCall();TestDispatch();TestFunctional();
-    TestPushOwn();TestRetry();TestFallThrough();TestMapDispatch();TestStream();TestMainLoop();TestFaults();
+    TestPushOwn();TestRetry();TestFallThrough();TestMapDispatch();TestStream();TestMainLoop();TestDelaySlot();TestFaults();
     if (argc > 1) TestArithmetic(argv[1]);
     if (argc > 2) TestProm(argv[2]);
     Speed();

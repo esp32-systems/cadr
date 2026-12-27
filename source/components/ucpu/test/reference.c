@@ -57,7 +57,7 @@ void REFReset(void) {
     ref.pc = 0;ref.ir = 0;ref.irAddress = 0;ref.irNop = true;
     ref.oa = 0;ref.promEnabled = true;ref.halted = false;
     ref.needFetch = true;ref.pageFault = false;ref.faultBits = 0;
-    ref.interruptControl = 0;ref.spcPointer = 0;
+    ref.interruptControl = 0;ref.spcPointer = 0;ref.isLate = false;
 }
 
 /**
@@ -331,6 +331,8 @@ static inline bool _Pop(void) {
  *
  * @return     true if a new word was fetched.
  */
+static bool _NeedsFetch(void) { return ref.needFetch || (ref.lc & ((ref.interruptControl & (1u << 29)) ? 3 : 2)) == 0; }
+
 static bool KEEPINRAM(_AdvanceStream)(void) {
     bool byteMode = (ref.interruptControl & (1u << 29)) != 0;
     bool fetch = ref.needFetch || (ref.lc & (byteMode ? 3 : 2)) == 0;
@@ -346,6 +348,16 @@ static bool KEEPINRAM(_AdvanceStream)(void) {
 }
 
 /**
+ * @brief      A return to the main loop. The stream goes on at the end of the next instruction, but where this one goes is
+ *             decided now.
+ */
+static void _EndMacro(void) {
+    if (!_NeedsFetch()) ref.pc |= 2;
+    ref.isLate = true;
+}
+void REFAdvance(void) { if (ref.isLate) { ref.isLate = false;_AdvanceStream(); } }
+
+/**
  * @brief      A transfer : JUMP, CALL, RETURN (from a JUMP or the dispatch memory).
  *
  * @param[in]  r,p,n       The transfer type and the N bit
@@ -356,7 +368,7 @@ static bool KEEPINRAM(_AdvanceStream)(void) {
  */
 static inline void _Transfer(uint32_t r,uint32_t p,uint32_t n,uint32_t target,uint32_t nReturn) {
     if (r) {                                                                        // RETURN
-        if (_Pop() && !_AdvanceStream()) ref.pc |= 2;                              // End of a macroinstruction
+        if (_Pop()) _EndMacro();                              // End of a macroinstruction
     } else {
         if (p) _Push(n ? nReturn : ref.irAddress + 1);                              // CALL
         ref.pc = target;
@@ -397,7 +409,7 @@ static inline bool _JumpCondition(uint64_t ir,uint32_t m,uint32_t a) {
 /**
  * @brief      Execute the instruction in ref.ir, fetching the next.
  */
-void KEEPINRAM(REFStep)(void) {
+static void KEEPINRAM(_Step)(void) {
     uint64_t ir = ref.ir;
     uint32_t address = ref.irAddress;
     bool nop = ref.irNop;
@@ -474,8 +486,15 @@ void KEEPINRAM(REFStep)(void) {
         }
     }
     if (popj) {                                                                     // POPJ bit : a RETURN, N clear
-        if (_Pop() && !_AdvanceStream()) ref.pc |= 2;
+        if (_Pop()) _EndMacro();
     }
+}
+
+void REFStep(void) {
+    const bool wasLate = ref.isLate;
+    ref.isLate = false;
+    _Step();
+    if (wasLate) _AdvanceStream();
 }
 
 /**

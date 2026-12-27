@@ -301,6 +301,29 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
     }
 
 /**
+ * @brief Video timing configuration structure (1024x1024 60Hz) : 80MHz / (1248 x 1068) = 60.02Hz. The owner's monitor
+ *        shows it, and is steady (27th December 2026).
+ */
+#define ESP_LCD_LT8912B_VIDEO_TIMING_1024x1024_60Hz() \
+    {                               \
+        .hfp            = 32,       \
+        .hs             = 96,       \
+        .hbp            = 96,       \
+        .hact           = 1024,     \
+        .htotal         = 1248,     \
+        .vfp            = 1,        \
+        .vs             = 3,        \
+        .vbp            = 40,       \
+        .vact           = 1024,     \
+        .vtotal         = 1068,     \
+        .h_polarity     = 1,        \
+        .v_polarity     = 0,        \
+        .vic            = 0,        \
+        .aspect_ratio   = LT8912B_ASPECT_RATION_4_3, \
+        .pclk_mhz       = 80,       \
+    }
+
+/**
  * @brief Video timing configuration structure (1280x800 60Hz)
  *
  */

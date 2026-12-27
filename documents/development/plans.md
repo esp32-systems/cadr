@@ -12,13 +12,15 @@
 - The display is 963 lines : the board's is to be 1024 x 1024 at 60Hz, which it can show, so all of it is seen, dot for dot (the owner, 27th December 2026 ; it was to be panned). The timing is in `hardware.md`.
 - The mouse's middle button is also Shift and the left button, and a turn of the wheel, as in oberon (`source/oberon/input.c` there), as most mice now don't middle click well (the owner, 27th December 2026).
 - System 100 is the main target, and System 78 the second.
-- The microcode, PROM and disk image are fetched by `getroms.py`, and aren't in the repository, though their licences would allow it.
+- The microcode, PROM and disk image are fetched by `getroms.py`, and aren't in the repository, whatever their licences allow.
 - The processor stays on core 0, in the main loop, as in the reference. The plan of the 21st gave it a task on core 1. That was to get 2 million a second from the old core, and shouldn't be needed now.
 
 ## Put off till later
 
 - **Where should the repository go ?** It has no remote. It is only on this PC.
 - **May the board be used**, to run `source/tests/speed` ? Until then the speed is only an estimate : `hardware.md`.
+- **Is the licence of System 100 good enough to publish it with the emulator ?** `sources.md` says what was found. Until the owner says so it isn't in the repository, and `getroms.py` fetches it.
+- Pause is a warm boot, as it is a reset in the other emulators, so there is no Hold Output key.
 - The old PCs (functional source 6). UCADR never reads them, so nothing keeps them.
 - `/aux/claude/old/cadr` is as it was. It can go when the owner is happy with this.
 
@@ -65,36 +67,35 @@
 - [x] Physical memory (on the board in PSRAM).
 - [x] The level-1 and level-2 maps, VMA and MD, page faults, the
       write-protect and status bits.
-- [ ] The microcode's page fault handling, running.
-- [ ] The Xbus and Unibus mapping, with stubs for the devices. (Memory and
-      the mode register are there.)
+- [x] The microcode's page fault handling, running.
+- [x] The Xbus and Unibus mapping, with stubs for the devices.
 
 **Check:** the PROM and the start of the microcode run through their
-memory tests and map setup.
+memory tests and map setup. **Passed, 27th December 2026.**
 
 ## Stage 6: disk and booting
 
-- [ ] The disk controller: commands, the command list in memory, status,
+- [x] The disk controller: commands, the command list in memory, status,
       interrupts; the disk image as a file on storage.
-- [ ] Boot: PROM loads the microcode band; the microcode loads the system
+- [x] Boot: PROM loads the microcode band; the microcode loads the system
       from the load band and Lisp starts.
 
 **Check:** the machine boots to the Lisp listener (headless, its text read
 from the TV memory). If outside emulators are used as a check, compare
 micro-PC traces of the boot with one, run but not copied (decided at this
-stage).
+stage). **Passed on the PC, 27th December 2026.** No other emulator was needed.
 
 ## Stage 7: display, keyboard, mouse and clocks
 
-- [ ] The TV: its bitmap memory copied to the frame buffer, the changed
+- [x] The TV: its bitmap memory copied to the frame buffer, the changed
       lines only, each frame; placed on a 1024×1024 HDMI output, all
       of it at 1:1 (the owner, 2026-12-27; the timing is in `hardware.md`).
-- [ ] Keyboard: PC keys to Lisp Machine key codes, as `hardware.md`.
-- [ ] Mouse: position and the three buttons, the middle one by Shift-left and the wheel too.
-- [ ] The microsecond clock and the 60 Hz interrupt; the real-time clock.
+- [x] Keyboard: PC keys to Lisp Machine key codes, as `hardware.md`.
+- [x] Mouse: position and the three buttons, the middle one by Shift-left and the wheel too.
+- [x] The microsecond clock and the 60 Hz interrupt. There is no real-time clock: Lisp asks for the date, until stage 8.
 
 **Check:** the system is usable: the listener evaluates forms, Zmacs edits
-a buffer, windows can be selected with the mouse.
+a buffer, windows can be selected with the mouse. **Passed on the PC, 27th December 2026** : `source/tests/boot`.
 
 ## Stage 8: files and saving
 
@@ -121,12 +122,9 @@ results as the PC.
 
 ## Stage 10: tools and finishing
 
-- [ ] `control.py` (extended from stage 4): type into the
-      machine. (Files, registers, memories, reset and pictures are there.)
-- [ ] A microcode debugger in the spirit of the Spy: stop, show registers,
-      step a microinstruction.
-- [ ] A system menu: choose a disk image, reset, cold or warm boot.
-- [ ] A menu on Print Screen, and a debugger on Scroll Lock, as the reference has.
+- [x] `control.py` (extended from stage 4): type into the machine, and use its mouse.
+- [x] A menu on Print Screen: the disk, cold and warm boot, colours, turbo and speed.
+- [ ] A debugger on Scroll Lock, as the reference has.
 
 ## Testing
 
