@@ -19,6 +19,7 @@
 #include <time.h>
 #include "common_module.h"
 #include "cadr_module.h"
+#include "chaos_module.h"
 
 void COMPrint(char *format,...) {                                                   // The library's, for the test
     if (strncmp(format,"HALT",4) == 0) return;                                        // (Each test ends with one.)
@@ -32,6 +33,12 @@ void SNDBeep(int frequency,int ms) { }
 bool DSKInitialise(void) { return true; }
 bool DSKMove(uint32_t block,uint32_t *page,bool isWrite) { return false; }
 void KEYReset(void) { }
+void CHAInitialise(const CHAHOST *host) { }
+void CHAReset(void) { }
+uint32_t CHARead(uint32_t offset) { return 0; }
+void CHAWrite(uint32_t offset,uint32_t data) { }
+int CHAInterrupt(void) { return 0; }
+int64_t DATGet(void) { return 0; }
 
 static int failures = 0,checks = 0;
 

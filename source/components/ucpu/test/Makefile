@@ -5,10 +5,10 @@
 #
 MCR = ../../../../build/roms/cadr
 BUILD = ../../../../build/test
-CFLAGS = -O2 -Wall -Werror -DRUNTIME -I../include -I../../cadr/include -I../../common/include -I../../sound/include -I../../trident/include -I../../tv/include -I../../iob/include
+CFLAGS = -O2 -Wall -Werror -DRUNTIME -I../include -I../../cadr/include -I../../common/include -I../../sound/include -I../../trident/include -I../../tv/include -I../../iob/include -I../../chaos/include
 SOURCES = $(wildcard ../src/*.c)
 MACHINE = ../../cadr/src/cadr_machine.c ../../trident/src/trident.c ../../tv/src/tv.c ../../iob/src/iob.c
-HEADERS = $(wildcard ../include/*.h *.h ../../cadr/include/*.h ../../t*/include/*.h ../../iob/include/*.h)
+HEADERS = $(wildcard ../include/*.h *.h ../../cadr/include/*.h ../../t*/include/*.h ../../iob/include/*.h ../../chaos/include/*.h)
 SEEDS = 1 2 3 4
 MILLIONS = 25
 
