@@ -244,7 +244,7 @@ static bool _CopyUsual(char *name,int size) {
 
 bool DSKFind(char *name,int size) {
     if (!STGIsAvailable()) return false;
-    if (_FindIn(DIRECTORY,name,size) || _FindIn("/",name,size) || _FindIn("/roms/cadr",name,size)) return true;   // (control.py roms puts it there)
+    if (_FindIn(DIRECTORY,name,size) || _FindIn("/",name,size) || _FindIn("/cadr/system",name,size)) return true;   // (control.py roms puts it there)
     #ifdef RUNTIME
     return _CopyUsual(name,size);
     #else

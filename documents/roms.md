@@ -1,6 +1,6 @@
 # The microcode, and the disk
 
-They go in `/roms/cadr` on the SD card. The PC's emulator looks there on its storage, and then in `roms/cadr` beside the program, which is `build/roms/cadr`.
+They go in `/cadr/system` on the SD card. The PC's emulator looks there on its storage, and then in `roms/cadr` beside the program, which is `build/roms/cadr`.
 
 ```
 python3 source/scripts/getroms.py

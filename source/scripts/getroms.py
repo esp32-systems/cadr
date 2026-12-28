@@ -14,7 +14,7 @@
 #
 #       They are in System 100's release : its sources (4M) have the PROM and the microcode, and with -disk its
 #       disk image is fetched as well (16M, which is 270M when it is here). They go in build/roms/cadr if no
-#       directory is given, where the PC's emulator looks as well as in /roms/cadr on its storage. "control.py
+#       directory is given, where the PC's emulator looks as well as in /cadr/system on its storage. "control.py
 #       roms" sends them from there to the SD card. What is there already isn't fetched. See documents/roms.md.
 #
 import gzip,hashlib,io,os,sys,tarfile,urllib.request

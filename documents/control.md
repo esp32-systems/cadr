@@ -24,7 +24,7 @@ Addresses and values are in octal (`$` or `0x` before one is for hex), as in all
 | `rm <file> ...` | delete files, or empty directories |
 | `mv <old> <new>` | rename a file |
 | `mkdir <dir>` | make a directory |
-| `roms [local dir]` | put the ROMs in /roms/cadr (from build/roms/cadr) |
+| `roms [local dir]` | put the ROMs in /cadr/system (from build/roms/cadr) |
 
 ## Disks, tapes and cartridges
 
