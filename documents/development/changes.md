@@ -1,14 +1,12 @@
 # Changes
 
-## Since version 1.2
+## 29th December 2026 : version 1.2
 
+- **On the SD card, the ROMs go in `/systems/roms/cadr`**, which were in `/roms`. **Everything else is in `/cadr`**. Move yours, or it won't find them.
 - **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
-
-## 28th December 2026 : version 1.2
-
-- **On the SD card, everything is in `/cadr`** : the ROMs in `/cadr/system`, which were in `/roms`. Move yours, or it won't find them.
 - **The menu's lists start in `/cadr`**, if it is there and nothing has been chosen yet, and not at the top of the card.
 - **The network code follows a page that has moved on the PC too**, as it does on the board. Nothing here opens pages yet.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 ## 28th December 2026 : version 1.1
 

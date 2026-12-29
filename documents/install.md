@@ -31,7 +31,7 @@ The first time, it makes a copy of the disk in its storage, which takes a moment
 
    | File | To |
    | --- | --- |
-   | `promh.mcr`, `ucadr.mcr` | `/cadr/system` |
+   | `promh.mcr`, `ucadr.mcr` | `/systems/roms/cadr` |
    | `disk-sys-100-0.img` | `/cadr` |
 
 4. Put the card in the board, and plug in a USB keyboard, a USB mouse, and an HDMI display. **The display has to be able to show 1024 x 1024 at 50Hz.**
@@ -90,7 +90,7 @@ Lisp takes about 26 seconds to start. The screen is black for most of that.
 
 ## If it doesn't work
 
-**It says that there is no disk, or the screen stays black.** The disk's name has to end in `.img`, and it has to be in `/cadr`, in `/cadr/system`, or at the top of the card. Print Screen gets the menu, where another can be chosen.
+**It says that there is no disk, or the screen stays black.** The disk's name has to end in `.img`, and it has to be in `/cadr`, in `/systems/roms/cadr`, or at the top of the card. Print Screen gets the menu, where another can be chosen.
 
 **The display stays blank.** It may not be able to show 1024 x 1024 at 50Hz. Try another.
 
