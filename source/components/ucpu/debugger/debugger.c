@@ -60,31 +60,16 @@ static int32_t _PC(void) { return (int32_t)UCPUAddress(ucpu.ir); }
 static void _Step(void) { if (!ucpu.isHalted) UCPURun(1); }
 
 void DBGSetMachine(const DBGMACHINE *m) { dbgMachine = *m; }
-void DBGSetIdle(void (*function)(void)) { idle = function; }
-
-void DBGStartStopped(void) {
-    startStopped = true;
-}
-
-bool DBGIsShowing(void) {
-    return dbg.showing;
-}
-
-bool DBGIsStopped(void) {
-    return !dbg.running;
-}
+#define DBG_OWN_DBGSetMachine
+#define DBG_OWN_DBGSetPages
+#define DBG_OWN_DBGReadData
+#include "debugger_shared.h"
 
 // *******************************************************************************************
 //
 //                                  Running and stopping
 //
 // *******************************************************************************************
-
-static void _Redraw(void) {
-    DBGDrawScreen();
-    DBGPlatformShow();
-    lastDraw = COMClock();
-}
 
 /**
  * @brief      Stop, with the screen showing the PC.
@@ -130,24 +115,6 @@ static int32_t _StepOver(void) {
 }
 
 static const uint8_t octalKeys[8] = { KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7 };
-
-/**
- * @brief      A key has been pressed. (This is in the keyboard's task.) It is kept until the debugger looks, so one that is
- *             let go again before that isn't missed.
- *
- * @param[in]  code  Its USB code
- */
-void DBGKeyPressed(uint8_t code) { pressed[code] = true; }
-
-/**
- * @brief      Take the keys pressed since last time, into hit[].
- */
-static void _TakeKeys(void) {
-    for (int i = 0;i < 256;i++) {
-        hit[i] = pressed[i];
-        if (hit[i]) pressed[i] = false;
-    }
-}
 
 /**
  * @brief      Check the keys (at most once a millisecond), acting on those that have gone

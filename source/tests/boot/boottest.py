@@ -173,7 +173,7 @@ def TestWindows():
 
 def TestFiles():                                                                # (In Lisp a / is typed twice)
     l = Lisp("files","1986-12-27T14:00")
-    where = os.path.join(l.storage,"cadr","files")
+    where = os.path.join(l.storage,"software","cadr","files")
     shutil.rmtree(where,ignore_errors = True);os.makedirs(where)
     big = "".join("line {0} of a big file\n".format(i) for i in range(4000))
     with open(os.path.join(where,"big.text"),"w") as f: f.write(big)
