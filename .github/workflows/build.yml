@@ -66,8 +66,10 @@ jobs:
         run: |
           mkdir -p out && cp build/cadr LICENSE NOTICE documents/*.md source/scripts/getroms.py out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
+          cp source/shared/scripts/control.py source/scripts/machine.py source/scripts/udis.py source/scripts/cadrlib.py out/
           patchelf --set-rpath '$ORIGIN' out/cadr
           out/cadr --help
+          python3 -B out/control.py -h >/dev/null
           tar czf cadr-linux.tar.gz --transform 's,^out,cadr,' out
       - uses: actions/upload-artifact@v7
         with: { name: cadr-linux, path: cadr-linux.tar.gz, if-no-files-found: error }
@@ -84,6 +86,7 @@ jobs:
         run: |
           make -C source/cadr windows
           cp LICENSE NOTICE documents/*.md source/scripts/getroms.py build/windows/
+          cp source/shared/scripts/control.py source/scripts/machine.py source/scripts/udis.py source/scripts/cadrlib.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: cadr-windows, path: build/windows, if-no-files-found: error }
 
@@ -97,7 +100,7 @@ jobs:
       - name: It starts, and says what it needs, as there is no microcode here
         shell: bash
         run: |
-          cd cadr && ./cadr.exe --help
+          cd cadr && ./cadr.exe --help && python -X utf8 -B control.py -h >/dev/null
           mkdir card && (./cadr.exe -storage card -headless -speed 0 -frames 20 || true) | tee said.txt
           grep "promh.mcr isn't there" said.txt
 
