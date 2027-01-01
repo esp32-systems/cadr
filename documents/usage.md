@@ -140,6 +140,8 @@ A breakpoint slows the machine down a lot, as it then goes a microinstruction at
 
 | | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-disk <file>` | The disk, on the storage. `-` is none |
 | `-memory <words>` | Main memory. 2097152 if not given ; a multiple of 16384 |
 | `-turbo` | The processor as fast as there is time for |
