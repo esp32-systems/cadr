@@ -551,7 +551,7 @@ static void _Login(COMMAND *c) {
     char text[CHA_MOST_DATA];
     snprintf(user,sizeof(user),"%.*s",(int)strcspn(c->options," "),c->options);
     for (char *p = user;*p != '\0';p++) if (*p == '"' || *p == '/' || (uint8_t)*p < ' ') *p = '-';
-    FSCreateDirectory("/cadr");FSCreateDirectory(CHA_ROOT);
+    FSCreateDirectory("/software"),FSCreateDirectory("/software/cadr");FSCreateDirectory(CHA_ROOT);
     snprintf(text,sizeof(text),"LOGIN %s /" NEWLINE "%s" NEWLINE,user,user);
     _Answer(c,text);
 }

@@ -27,7 +27,7 @@ By `control.py` and scripts, with pictures looked at :
 - The System Menu, Peek, the lists that System and Terminal give with Help. The Inspector stops in an error, which is Lisp's own : `limits.md`.
 - The pointer goes where the PC's is. The three buttons.
 - A band was saved, started from, and made the usual one.
-- Files : `development/tests.md` has the list. The system's own files were put in `/cadr/files/tree`, and Lisp loaded all of its demonstrations from there. Qix was run, from their menu. Zmacs read the source of one.
+- Files : `development/tests.md` has the list. The system's own files were put in `/software/cadr/files/tree`, and Lisp loaded all of its demonstrations from there. Qix was run, from their menu. Zmacs read the source of one.
 - Reading a file goes at about 31K a second, at a real CADR's speed.
 - A warm boot keeps what was defined, and a cold one doesn't.
 

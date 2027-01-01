@@ -35,7 +35,7 @@ The Listener does what you type as soon as the last bracket is closed, without R
 
 ## Files
 
-Lisp's files were on another machine, called OZ. Here that is a directory, `/cadr/files` on the storage, which is made when it is first used. On the PC, `make run` has its storage in `source/runtime/storage`, and otherwise it is the directory that it is run in, or what `-storage` says.
+Lisp's files were on another machine, called OZ. Here that is a directory, `/software/cadr/files` on the storage, which is made when it is first used. On the PC, `make run` has its storage in `source/runtime/storage`, and otherwise it is the directory that it is run in, or what `-storage` says.
 
 ```
 (login 'lispm t)
@@ -50,7 +50,7 @@ Lisp's files were on another machine, called OZ. Here that is a directory, `/cad
 - Text files are ordinary ones, that the PC can read and write.
 - `copy-file`, `rename-file`, `delete-file` and `probef` work too. `(chaos:hostat "OZ")` says if OZ is there.
 
-**The system's own files** can be there as well. Get `sys-100-0.tar.gz` (`roms.md`), and copy what is in its `sys` to `/cadr/files/tree`. It is 40MB. Then Lisp can find its own source, and load the demonstrations :
+**The system's own files** can be there as well. Get `sys-100-0.tar.gz` (`roms.md`), and copy what is in its `sys` to `/software/cadr/files/tree`. It is 40MB. Then Lisp can find its own source, and load the demonstrations :
 
 ```
 (make-system :hacks :noconfirm)
@@ -106,7 +106,7 @@ The emulator has some for itself :
 
 ## The menu
 
-Arrow keys move and change, and Return chooses. What you choose is kept in `cadr.cfg`, which is in `/cadr` on the board.
+Arrow keys move and change, and Return chooses. What you choose is kept in `cadr.cfg`, which is in `/software/cadr` on the board.
 
 - **Cold boot** and **Warm boot** are Ctrl-Escape and Pause.
 - **Disk** : put another one in, and start from it. In the list, a letter goes to the next name that starts with it.

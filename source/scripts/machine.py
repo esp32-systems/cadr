@@ -26,7 +26,7 @@ FRAME_RATE = 60
 CPU = "Microprocessor"
 REGISTERS = [ "PC","Q","VMA","MD","LC","PDLP","PDLI","Mnn","Annnn" ]
 TYPING = None                                                                   # It says how many are left
-START_DIRECTORY = "/cadr"
+START_DIRECTORY = "/software/cadr"
 DRIVES = { "0":"0" }
 WHICH = { "a":"A","m":"M","pdl":"P","spc":"S","dispatch":"D","map1":"1","map2":"2","bus":"B","virtual":"V","code":"I" }
 

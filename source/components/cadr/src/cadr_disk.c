@@ -40,7 +40,7 @@
 #define VERSION             (1)                                                     // and the second
 #define MOST_CYLINDERS      (4096)                                                  // That the controller can say
 #define MOST_HEADS          (256)
-#define DIRECTORY           "/cadr"
+#define DIRECTORY           "/software/cadr"
 
 static char where[FS_MAXFILENAMESIZE+1] = "";
 static int32_t file = -1;
@@ -226,7 +226,7 @@ static bool _CopyUsual(char *name,int size) {
     snprintf(path,sizeof(path),"%sroms/cadr/%s",SYSProgramDirectory(),usual);
     FILE *f = fopen(path,"rb");
     if (f == NULL) return false;
-    FSCreateDirectory(DIRECTORY);
+    FSCreateDirectory("/software"),FSCreateDirectory(DIRECTORY);
     snprintf(name,size,DIRECTORY "/%s",usual);
     LOG("Copying the disk to %s",name);
     const int32_t h = FSOpenMode(name,FSMODE_READ | FSMODE_WRITE | FSMODE_NEW);

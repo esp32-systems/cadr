@@ -61,7 +61,7 @@ class Lisp:
             except (OSError,control.ControlError): control.time.sleep(0.5)
         self.font = {}
         self.link.Command("PAUSE")
-        self.link.Command("DISK","0",control.Name("/cadr/disk-sys-100-0.img"))
+        self.link.Command("DISK","0",control.Name("/software/cadr/disk-sys-100-0.img"))
         self.link.Command("RESET")                                              # (So nothing has been written on it, and it is the same each time)
 
     def Close(self):

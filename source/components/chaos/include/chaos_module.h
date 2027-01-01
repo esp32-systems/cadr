@@ -16,7 +16,7 @@
 
 #define CHA_LISP        (03050)                                                     // The CADR's address : MIT-LISPM-1, in System 100's table of hosts
 #define CHA_SERVER      (03060)                                                     // The other machine's : MIT-OZ, or OZ
-#define CHA_ROOT        "/cadr/files"                                               // Its files, on the storage
+#define CHA_ROOT        "/software/cadr/files"                                      // Its files, on the storage
 
 typedef struct {
     int64_t (*date)(void);                                                          // Seconds since 1900 began, as local clocks say. -1 : it isn't known
