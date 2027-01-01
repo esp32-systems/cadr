@@ -13,6 +13,6 @@ test: $(BUILD)/iobtest
 
 $(BUILD)/iobtest: iobtest.c ../src/iob.c ../include/iob_module.h
 	mkdir -p $(BUILD)
-	$(CC) -O2 -Wall -Werror -DRUNTIME -fsanitize=address,undefined -I../include -I../../common/include -o $@ iobtest.c ../src/iob.c
+	$(CC) -O2 -Wall -Werror -DRUNTIME -fsanitize=address,undefined -I../include -I../../../shared/systems/common/include -o $@ iobtest.c ../src/iob.c
 
 .PHONY: test

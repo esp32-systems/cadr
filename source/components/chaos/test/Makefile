@@ -14,6 +14,6 @@ test: $(BUILD)/chaostest
 
 $(BUILD)/chaostest: chaostest.c $(SOURCES) ../include/chaos_module.h ../include/chaos_module_local.h
 	mkdir -p $(BUILD)
-	$(CC) -O2 -Wall -Werror -DRUNTIME -DROOT='"$(abspath $(BUILD))/chaos-files"' -fsanitize=address,undefined -I../include -I../../common/include -I../../storage/include -o $@ chaostest.c $(SOURCES)
+	$(CC) -O2 -Wall -Werror -DRUNTIME -DROOT='"$(abspath $(BUILD))/chaos-files"' -fsanitize=address,undefined -I../include -I../../../shared/systems/common/include -I../../../shared/systems/storage/include -o $@ chaostest.c $(SOURCES)
 
 .PHONY: test

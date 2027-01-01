@@ -13,6 +13,6 @@ test: $(BUILD)/tridenttest
 
 $(BUILD)/tridenttest: tridenttest.c ../src/trident.c ../include/trident_module.h
 	mkdir -p $(BUILD)
-	$(CC) -O2 -Wall -Werror -DRUNTIME -fsanitize=address,undefined -I../include -I../../common/include -o $@ tridenttest.c ../src/trident.c
+	$(CC) -O2 -Wall -Werror -DRUNTIME -fsanitize=address,undefined -I../include -I../../../shared/systems/common/include -o $@ tridenttest.c ../src/trident.c
 
 .PHONY: test
